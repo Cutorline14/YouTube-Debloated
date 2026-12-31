@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.1.0
+// @version      1.1.1
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -122,7 +122,7 @@ const INGLES = {
   // Panel de opciones
   "General": "General", "Portada y listas": "Home page and lists", "Menús y cabecera": "Menus and header",
   "Reproductor": "Player", "Página del vídeo": "Video page",
-  "Abrir opciones": "Open settings", "Idioma de los ajustes": "Settings language", "Traduciendo...": "Translating...",
+  "Abrir opciones": "Open settings", "Idioma": "Language", "Activar el script": "Enable the script", "Traduciendo...": "Translating...",
   "No se ha podido traducir": "Could not translate",
   "Ubicación de YouTube": "YouTube location", "Automática": "Automatic",
   "Ya lo hace Improve YouTube": "Already done by Improve YouTube",
@@ -208,6 +208,7 @@ const TRAZOS = {
   historial: "M2.6 3.4v5.8h5.8M3.2 9.2A9.3 9.3 0 1 1 2.9 14M12 6.6v5.8l4 2.4",
   tu: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6M6.5 18.5c1-2.5 3-3.5 5.5-3.5s4.5 1 5.5 3.5",
   volver: "M20 12H4.5M11 5l-7 7 7 7",
+  cerrar: "M5.5 5.5l13 13M18.5 5.5l-13 13",
   listas: "M3 6h18M3 11h18M3 16h8.5M16 14v7l5.2-3.5z",
   masTarde: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5.5l3.5 2",
   suscripciones: "M7 3h10M5 6h14M3 9h18v12H3zM10 12l5 3-5 3z",
@@ -604,24 +605,31 @@ ytd-menu-popup-renderer:has(.yl-fila) { max-width: none !important; max-height: 
 `;
 
 const CSS_PANEL = `
-#yl-panel { --fondo: #fff; --texto: #1c1c1c; --suave: #666; --linea: #e3e3e3; --acento: #0f766e;
-  width: 360px; max-height: 80vh; margin: auto; padding: 0; border: 1px solid var(--linea); border-radius: 12px;
-  background: var(--fondo); color: var(--texto); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
-html[dark] #yl-panel { --fondo: #1d1f20; --texto: #eee; --suave: #a5a5a5; --linea: #35383a; --acento: #2dd4bf; }
+#yl-panel { --fondo: #fff; --texto: #1f1f1f; --suave: #6b6b6b; --linea: #dcdcdc; --acento: #e0002d; --marca: #e0002d;
+  box-sizing: border-box; width: 400px; max-width: calc(100vw - 24px); max-height: 85vh; margin: auto; padding: 0; border: 0; border-radius: 16px;
+  background: var(--fondo); color: var(--texto); font: 15px/1.35 Roboto, "Segoe UI", system-ui, sans-serif; overflow: hidden; outline: none; }
+#yl-panel[open] { display: flex; flex-direction: column; }
+html[dark] #yl-panel { --fondo: #282828; --texto: #f1f1f1; --suave: #aaa; --linea: #474747; --acento: #ff5c6c; --marca: #ff3350; color-scheme: dark; }
 #yl-panel::backdrop { background: rgba(0, 0, 0, .5); }
-#yl-panel label { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 16px; cursor: pointer; }
-#yl-panel input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--acento); }
-#yl-panel .yl-principal { font-size: 16px; font-weight: 600; padding: 14px 16px; border-bottom: 1px solid var(--linea); }
-#yl-panel .yl-lista { max-height: calc(80vh - 110px); overflow-y: auto; padding-bottom: 8px; }
-#yl-panel .yl-lista.yl-apagada { opacity: .45; }
-#yl-panel h2 { margin: 14px 16px 4px; font-size: 12px; font-weight: 600; color: var(--suave); }
-#yl-panel .yl-cedida { margin: 0; padding: 5px 16px; color: var(--suave); }
-#yl-panel select { max-width: 170px; padding: 4px 6px; border: 1px solid var(--linea); border-radius: 6px; background: var(--fondo); color: var(--texto); font: inherit; }
-#yl-panel .yl-principal + .yl-lista > label:first-child { margin-top: 8px; }
-#yl-panel .yl-copiar { display: block; margin: 14px 16px 6px; }
-#yl-panel .yl-copia { box-sizing: border-box; width: calc(100% - 32px); height: 90px; margin: 0 16px; }
-#yl-panel footer { display: flex; justify-content: space-between; border-top: 1px solid var(--linea); padding: 12px 16px; }
 #yl-panel button { font: inherit; background: none; border: 0; padding: 0; color: var(--acento); cursor: pointer; }
+/* Título, versión y X */
+#yl-panel header { display: flex; align-items: center; gap: 10px; flex: none; padding: 14px 24px 8px; }
+#yl-panel h1 { margin: 0; font-size: 19px; font-weight: 500; line-height: 1.3; color: var(--texto); }
+#yl-panel .yl-version { flex: 1; font-size: 14px; color: var(--suave); }
+#yl-panel .yl-cerrar { display: flex; margin-inline-end: -8px; padding: 6px; border-radius: 50%; color: var(--texto); }
+#yl-panel .yl-cerrar:hover { background: var(--yl-hover); }
+/* Lista: los tres primeros ajustes y, debajo, un bloque por grupo con su línea */
+#yl-panel .yl-cuerpo { flex: 1; min-height: 0; padding: 0 24px 14px; overflow-y: auto; scrollbar-width: thin; }
+#yl-panel label { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 6px 0; cursor: pointer; }
+#yl-panel .yl-principal { padding: 12px 0 6px; font-weight: 700; }
+#yl-panel section { margin-top: 14px; border-top: 1px solid var(--linea); padding-top: 14px; }
+#yl-panel .yl-apagada section { opacity: .45; }
+#yl-panel h2 { margin: 0 0 4px; font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--acento); }
+#yl-panel input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--marca); cursor: pointer; }
+#yl-panel select { box-sizing: border-box; flex: none; width: 150px; padding: 6px 8px; border: 1px solid var(--linea); border-radius: 8px; background: var(--fondo); color: var(--texto); font: inherit; }
+#yl-panel .yl-cedida { margin: 0; padding: 5px 0; color: var(--suave); }
+#yl-panel .yl-copiar { display: block; margin-top: 10px; }
+#yl-panel .yl-copia { box-sizing: border-box; width: 100%; height: 90px; margin-top: 8px; }
 `;
 
 /* ========== Ajustes guardados ========== */
@@ -2894,7 +2902,7 @@ function filaUbicacion() {
 // Cada idioma sale con su propio nombre, para que lo encuentre quien lo habla.
 function filaIdioma() {
   const idiomas = ["es", ...OTROS_IDIOMAS].map((c) => [c, nombreEn(c, "language", c)]).sort((a, b) => a[1].localeCompare(b[1], "en"));
-  return filaLista("Idioma de los ajustes", [["en", "English"], ...idiomas], idiomaAjustes, async (idioma, lista) => {
+  return filaLista("Idioma", [["en", "English"], ...idiomas], idiomaAjustes, async (idioma, lista) => {
     const aviso = crear("p", "yl-cedida", enPanel("Traduciendo..."));
     lista.disabled = true;
     lista.parentElement.after(aviso);
@@ -2946,7 +2954,8 @@ function abrirPanel() {
   panel.id = "yl-panel";
   panel.lang = idiomaAjustes;
   panel.dir = /^(ar|fa|iw|ps|ur)$/.test(idiomaAjustes) ? "rtl" : "ltr";
-  const lista = crear("div", "yl-lista");
+  panel.tabIndex = -1;
+  const lista = crear("div", "yl-cuerpo");
   const casillas = {};
 
   const fila = (id, texto, clase) => {
@@ -2967,34 +2976,42 @@ function abrirPanel() {
     lista.classList.toggle("yl-apagada", !ajustes.encendida);
   };
 
-  lista.append(filaIdioma(), filaUbicacion());
-  let grupo = "";
+  const bloque = (titulo) => {
+    const seccion = crear("section");
+    seccion.append(crear("h2", "", enPanel(titulo)));
+    lista.append(seccion);
+    return seccion;
+  };
+
+  lista.append(filaIdioma(), filaUbicacion(), fila("encendida", enPanel("Activar el script"), "yl-principal"));
   const cedidas = OPCIONES.filter(loHaceImprove);
+  const bloques = {};
   for (const o of OPCIONES) {
     if (cedidas.includes(o)) continue;
-    if (o.grupo !== grupo) lista.append(crear("h2", "", enPanel(grupo = o.grupo)));
-    lista.append(fila(o.id, enPanel(o.texto)));
+    bloques[o.grupo] ??= bloque(o.grupo);
+    bloques[o.grupo].append(fila(o.id, enPanel(o.texto)));
   }
+  if (cedidas.length) bloque("Ya lo hace Improve YouTube").append(...cedidas.map((o) => crear("p", "yl-cedida", enPanel(o.texto))));
 
-  if (cedidas.length) {
-    lista.append(crear("h2", "", enPanel("Ya lo hace Improve YouTube")));
-    for (const o of cedidas) lista.append(crear("p", "yl-cedida", enPanel(o.texto)));
-  }
-
+  const pie = crear("section");
+  const restaurar = crear("button", "", enPanel("Restaurar valores iniciales"));
+  restaurar.addEventListener("click", () => { guardar(VALORES_INICIALES); pintar(); });
+  pie.append(restaurar);
   if (ajustesDeImprove().length) {
     const copiar = crear("button", "yl-copiar", enPanel("Copiar ajustes de Improve YouTube"));
     copiar.addEventListener("click", () => copiarAjustes(copiar));
-    lista.append(copiar);
+    pie.append(copiar);
   }
+  lista.append(pie);
 
-  const pie = crear("footer");
-  const restaurar = crear("button", "", enPanel("Restaurar valores iniciales"));
-  const cerrar = crear("button", "", enPanel("Cerrar"));
-  restaurar.addEventListener("click", () => { guardar(VALORES_INICIALES); pintar(); });
+  const cabecera = crear("header");
+  const cerrar = crear("button", "yl-cerrar");
+  cerrar.setAttribute("aria-label", enPanel("Cerrar"));
+  cerrar.append(icono(TRAZOS.cerrar));
   cerrar.addEventListener("click", () => panel.close());
-  pie.append(restaurar, cerrar);
+  cabecera.append(crear("h1", "", "YouTube Debloated"), crear("span", "yl-version", "v" + GM_info.script.version), cerrar);
 
-  panel.append(fila("encendida", "YouTube Debloated " + GM_info.script.version, "yl-principal"), lista, pie);
+  panel.append(cabecera, lista);
   // Evita que las teclas pulsadas en el panel controlen el vídeo.
   panel.addEventListener("keydown", (e) => e.stopPropagation());
   panel.addEventListener("click", (e) => { if (e.target === panel) panel.close(); });
@@ -3002,6 +3019,7 @@ function abrirPanel() {
   document.body.append(panel);
   pintar();
   panel.showModal();
+  panel.focus(); // si no, al abrir sale marcada la X
 }
 
 /* ========== Arranque ========== */
