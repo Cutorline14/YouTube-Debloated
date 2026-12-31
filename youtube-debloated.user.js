@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.3.0
+// @version      1.4.0
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -104,7 +104,7 @@ const OPCIONES = [
   { grupo: "Página del vídeo", id: "relacionados", texto: "Ocultar vídeos relacionados", en: "Hide related videos", activo: false, improve: ["related-videos"] },
   { grupo: "Página del vídeo", id: "comentarios", texto: "Ocultar comentarios", en: "Hide comments", activo: false, improve: ["comments"] },
   { grupo: "Página del vídeo", id: "comentarios-todos", texto: "Comentarios: siempre todos, no solo los destacados", en: "Comments: always all of them, not just the top ones", activo: true },
-  { grupo: "Página del vídeo", id: "comentarios-idioma", texto: "Comentarios: traducirlos al idioma en que tengas YouTube", en: "Comments: translate them into the language YouTube is in", activo: true },
+  { grupo: "Página del vídeo", id: "comentarios-idioma", texto: "Comentarios: traducirlos al idioma elegido arriba", en: "Comments: translate them into the language chosen above", activo: true },
   { grupo: "Página del vídeo", id: "chat-completo", texto: "Chat en directo: siempre todos los mensajes", en: "Live chat: always all messages", activo: true },
   { grupo: "Página del vídeo", id: "chat", texto: "Ocultar chat en directo", en: "Hide live chat", activo: false, improve: ["livechat"] }
 ];
@@ -125,6 +125,7 @@ const INGLES = {
   "General": "General", "Portada y listas": "Home page and lists", "Menús y cabecera": "Menus and header",
   "Reproductor": "Player", "Página del vídeo": "Video page",
   "Abrir opciones": "Open settings", "Idioma": "Language", "Activar el script": "Enable the script", "Traduciendo...": "Translating...",
+  "Subtítulos y audio en": "Subtitles and audio in", "Traducir comentarios al": "Translate comments into", "El de YouTube": "Same as YouTube",
   "No se ha podido traducir": "Could not translate",
   "Ubicación de YouTube": "YouTube location", "Automática": "Automatic",
   "Ya lo hace Improve YouTube": "Already done by Improve YouTube",
@@ -156,6 +157,11 @@ function idiomaBase(codigo) {
 // navegador y tu país. El script no da por hecho ninguno.
 const REGION_YOUTUBE = document.documentElement.lang || navigator.language || "en";
 const TU_IDIOMA = idiomaBase(REGION_YOUTUBE);
+
+// Se puede tener YouTube en un idioma y querer otro para los subtítulos y el audio, o
+// para traducir los comentarios. Sin elegir nada, son el mismo.
+const IDIOMA_VIDEO = GM_getValue("idiomaVideo", "") || TU_IDIOMA;
+const IDIOMA_COMENTARIOS = GM_getValue("idiomaComentarios", "") || TU_IDIOMA;
 
 // El idioma del panel va aparte: inglés, hasta que elijas otro.
 let idiomaAjustes = GM_getValue("idiomaAjustes", "en");
@@ -357,7 +363,7 @@ html[data-yl~="titulos-originales"] a[href*="pp=ugU"]:is(.ytLockupMetadataViewMo
 html[data-yl~="titulos-originales"] ytd-watch-metadata #title h1 yt-formatted-string:not([data-yl-titulo]) { animation: yl-tapar 1.5s; }
 
 html[data-yl~="nombre-canal"] .ytLockupMetadataViewModelAvatar ~ .ytLockupMetadataViewModelTextContainer .ytContentMetadataViewModelMetadataRow:first-child > .ytContentMetadataViewModelMetadataText:first-of-type:hover,
-html[data-yl~="nombre-canal"] yt-lockup-view-model:has([class*="AvatarStack"]) .ytContentMetadataViewModelMetadataRow:first-child > .ytContentMetadataViewModelMetadataText:hover {
+html[data-yl~="nombre-canal"] yt-lockup-view-model:has([class*="AvatarStack"]) .ytContentMetadataViewModelMetadataRow:first-child > .ytContentMetadataViewModelMetadataText:not(:is(.ytContentMetadataViewModelDelimiter, .ytContentMetadataViewModelLeadingIcon) ~ *):hover {
   text-decoration: underline; cursor: pointer; color: var(--yl-texto) !important;
 }
 
@@ -682,7 +688,7 @@ html[dark] #yl-panel { --fondo: #282828; --texto: #f1f1f1; --suave: #aaa; --line
 #yl-panel .yl-apagada section { opacity: .45; }
 #yl-panel h2 { margin: 0 0 4px; font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--acento); }
 #yl-panel input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--marca); cursor: pointer; }
-#yl-panel select { box-sizing: border-box; flex: none; width: 150px; padding: 6px 8px; border: 1px solid var(--linea); border-radius: 8px; background: var(--fondo); color: var(--texto); font: inherit; }
+#yl-panel select { box-sizing: border-box; flex: none; width: 170px; padding: 6px 8px; border: 1px solid var(--linea); border-radius: 8px; background: var(--fondo); color: var(--texto); font: inherit; }
 #yl-panel .yl-cedida { margin: 0; padding: 5px 0; color: var(--suave); }
 #yl-panel .yl-copiar { display: block; margin-top: 10px; }
 #yl-panel .yl-copia { box-sizing: border-box; width: 100%; height: 90px; margin-top: 8px; }
@@ -1084,9 +1090,10 @@ function alPulsar(e) {
 
 /* ---------- Nombre del canal como enlace ---------- */
 // En los vídeos compartidos, YouTube a veces parte los nombres en dos trozos ("Uno" y
-// "y Otro"). Valen los dos; en los demás vídeos, solo el primero.
+// "y Otro"). Valen los dos; en los demás vídeos, solo el primero. En la portada van en
+// la misma fila las visitas y la fecha, detrás de un separador o de un icono: esas no.
 const FILA_CANAL = ".ytContentMetadataViewModelMetadataRow:first-child > .ytContentMetadataViewModelMetadataText";
-const NOMBRE_CANAL = `yt-lockup-view-model:has([class*='AvatarStack']) ${FILA_CANAL}, yt-lockup-view-model:has(.ytLockupMetadataViewModelAvatar) ${FILA_CANAL}:first-of-type`;
+const NOMBRE_CANAL = `yt-lockup-view-model:has([class*='AvatarStack']) ${FILA_CANAL}:not(:is(.ytContentMetadataViewModelDelimiter, .ytContentMetadataViewModelLeadingIcon) ~ *), yt-lockup-view-model:has(.ytLockupMetadataViewModelAvatar) ${FILA_CANAL}:first-of-type`;
 
 // Busca en los datos del vídeo los canales, con su nombre y su dirección.
 function canalesDe(tarjeta) {
@@ -1945,7 +1952,7 @@ function audioOriginal() {
 
 /* ---------- Engranaje: idiomas y opciones que sobran ---------- */
 // Cómo puede venir escrito cada idioma: en el de YouTube, en inglés o en el suyo.
-const NOMBRES_IDIOMA = [...new Set([TU_IDIOMA, "en"])].map((codigo) => {
+const NOMBRES_IDIOMA = [...new Set([IDIOMA_VIDEO, "en"])].map((codigo) => {
   const base = codigo.split("-")[0];
   return [codigo, [TU_IDIOMA, "en", base].map((x) => nombreEn(x, "language", base).toLowerCase())];
 });
@@ -2060,7 +2067,7 @@ function ponerDebajo(lista, filas, abierta) {
 
 // Orden de los idiomas en los dos menús: el original del vídeo, el tuyo, inglés y los demás.
 function puestoIdioma(idioma) {
-  const puesto = [idiomaOriginal(), TU_IDIOMA, "en"].indexOf(idioma);
+  const puesto = [idiomaOriginal(), IDIOMA_VIDEO, "en"].indexOf(idioma);
   return puesto < 0 ? 3 : puesto;
 }
 
@@ -2180,10 +2187,10 @@ function vigilarMenus(e) {
 // primero con el traductor de YouTube y, si no puede (en los directos no deja) o
 // falla, con el de Google, según van saliendo los subtítulos.
 const nombreIdioma = (codigo) => nombreEn(TU_IDIOMA, "language", codigo);
-const IDIOMAS_SUBS = { [TU_IDIOMA]: nombreIdioma(TU_IDIOMA), en: nombreIdioma("en") };
+const IDIOMAS_SUBS = { [IDIOMA_VIDEO]: nombreIdioma(IDIOMA_VIDEO), en: nombreIdioma("en") };
 
-let idiomaSubs = GM_getValue("idiomaSubs", TU_IDIOMA); // el último que has elegido
-if (!IDIOMAS_SUBS[idiomaSubs]) idiomaSubs = TU_IDIOMA;
+let idiomaSubs = GM_getValue("idiomaSubs", IDIOMA_VIDEO); // el último que has elegido
+if (!IDIOMAS_SUBS[idiomaSubs]) idiomaSubs = IDIOMA_VIDEO;
 let subsAplicados = null; // vídeo en el que ya se ha puesto tu idioma
 const traduccion = { destino: null, origen: null, modo: null, desde: 0, intentos: 0 };
 
@@ -2228,7 +2235,7 @@ function ponerSubs(idioma) {
     if (idiomaDe(actual) !== idioma || actual.translationLanguage) ponerPista(directa);
     return;
   }
-  const origen = (idioma !== "en" && mejorPista(pistas, "en")) || mejorPista(pistas, TU_IDIOMA) || pistas[0];
+  const origen = (idioma !== "en" && mejorPista(pistas, "en")) || mejorPista(pistas, IDIOMA_VIDEO) || pistas[0];
   Object.assign(traduccion, { destino: idioma, origen: JSON.parse(JSON.stringify(origen)), modo: "youtube", desde: Date.now(), intentos: 1 });
   if (origen.is_translateable) ponerPista(origen, idioma);
   else usarTraductor();
@@ -3149,9 +3156,9 @@ function alOrdenarComentarios(e) {
   }
 }
 
-/* ---------- Traducir comentarios al idioma de YouTube ---------- */
-// YouTube los traduce al idioma de tu cuenta, aunque tengas la página en otro. Cuando
-// no coinciden, se pone un botón igual que traduce al de la página.
+/* ---------- Traducir comentarios al idioma que quieras ---------- */
+// YouTube los traduce al idioma de tu cuenta. Cuando no es el que has elegido en las
+// opciones (o el de la página), se pone un botón igual que traduce al tuyo.
 const BOTON_TRADUCIR = "ytd-tri-state-button-view-model.translate-button";
 
 // El texto del comentario, con sus emojis (que son imágenes).
@@ -3187,7 +3194,7 @@ async function traducirComentario(boton, contenido) {
       }
       const conTexto = tanda.filter((n) => lineas[n].trim());
       if (!conTexto.length) continue;
-      const hechas = await traducirFrases(conTexto.map((n) => lineas[n]), "auto", TU_IDIOMA);
+      const hechas = await traducirFrases(conTexto.map((n) => lineas[n]), "auto", IDIOMA_COMENTARIOS);
       conTexto.forEach((n, k) => { lineas[n] = String([hechas[k]].flat()[0] ?? lineas[n]); });
     }
     if (textoComentario(contenido) !== original) return; // ya es otro comentario
@@ -3203,7 +3210,7 @@ async function traducirComentario(boton, contenido) {
 
 function cuidarTraducir() {
   if (!activa("comentarios-idioma")) return;
-  const miIdioma = nombreIdioma(TU_IDIOMA.split("-")[0]).toLowerCase();
+  const miIdioma = nombreIdioma(IDIOMA_COMENTARIOS.split("-")[0]).toLowerCase();
   for (const suyo of document.querySelectorAll(BOTON_TRADUCIR)) {
     const contenido = suyo.closest("ytd-comment-view-model")?.querySelector("#content-text");
     const nombre = suyo.textContent.trim().toLowerCase();
@@ -3328,9 +3335,20 @@ function filaUbicacion() {
 
 /* ---------- Idioma del panel ---------- */
 // Cada idioma sale con su propio nombre, para que lo encuentre quien lo habla.
+const listaIdiomas = () => ["es", ...OTROS_IDIOMAS].map((c) => [c, nombreEn(c, "language", c)]).sort((a, b) => a[1].localeCompare(b[1], "en"));
+
+// Los de los subtítulos y los comentarios se aplican al recargar la página.
+function filaOtroIdioma(texto, clave) {
+  const opciones = [["", enPanel("El de YouTube")], ["en", "English"], ...listaIdiomas()];
+  return filaLista(texto, opciones, GM_getValue(clave, ""), (idioma) => {
+    GM_setValue(clave, idioma);
+    if (clave === "idiomaVideo") GM_setValue("idiomaSubs", idioma || TU_IDIOMA);
+    location.reload();
+  });
+}
+
 function filaIdioma() {
-  const idiomas = ["es", ...OTROS_IDIOMAS].map((c) => [c, nombreEn(c, "language", c)]).sort((a, b) => a[1].localeCompare(b[1], "en"));
-  return filaLista("Idioma", [["en", "English"], ...idiomas], idiomaAjustes, async (idioma, lista) => {
+  return filaLista("Idioma", [["en", "English"], ...listaIdiomas()], idiomaAjustes, async (idioma, lista) => {
     const aviso = crear("p", "yl-cedida", enPanel("Traduciendo..."));
     lista.disabled = true;
     lista.parentElement.after(aviso);
@@ -3411,7 +3429,7 @@ function abrirPanel() {
     return seccion;
   };
 
-  lista.append(filaIdioma(), filaUbicacion(), fila("encendida", enPanel("Activar el script"), "yl-principal"));
+  lista.append(filaIdioma(), filaUbicacion(), filaOtroIdioma("Subtítulos y audio en", "idiomaVideo"), filaOtroIdioma("Traducir comentarios al", "idiomaComentarios"), fila("encendida", enPanel("Activar el script"), "yl-principal"));
   const cedidas = OPCIONES.filter(loHaceImprove);
   const bloques = {};
   for (const o of OPCIONES) {
