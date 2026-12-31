@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.16
+// @version      1.5.17
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -361,10 +361,11 @@ html[data-yl~="shorts-musica"] yt-reel-metapanel-view-model yt-shorts-suggested-
 html[data-yl~="shorts-musica"] yt-reel-metapanel-view-model yt-shorts-suggested-action-view-model [class*="TextSection"] { margin-inline-end: 8px; }
 
 /* Las publicaciones de un canal, en el centro y no pegadas a la izquierda */
-html[data-yl~="posts-centrados"] ytd-browse[page-subtype="channels"] ytd-section-list-renderer > #contents > ytd-backstage-items { margin-inline: auto !important; }
+/* En el centro de la pantalla, como la barra de búsqueda: sin contar los iconos de la izquierda */
+html[data-yl~="posts-centrados"] ytd-browse[page-subtype="channels"] ytd-section-list-renderer > #contents > ytd-backstage-items { position: relative; left: var(--yl-centro, -28px); margin-inline: auto !important; }
 html.yl-arrastrando, html.yl-arrastrando * { cursor: grabbing !important; user-select: none !important; }
 /* Sus comentarios, con el mismo ancho que la publicación */
-html[data-yl~="comentarios-posts"] ytd-browse[page-subtype="channels"] ytd-section-list-renderer > #contents > ytd-backstage-items ~ ytd-comments { margin-inline: auto !important; max-width: 642px !important; }
+html[data-yl~="comentarios-posts"] ytd-browse[page-subtype="channels"] ytd-section-list-renderer > #contents > ytd-backstage-items ~ ytd-comments { position: relative; left: var(--yl-centro, -28px); margin-inline: auto !important; max-width: 642px !important; }
 
 /* Aviso de cookies. Solo se deja ver si no se ha podido rechazar */
 html[data-yl~="cookies"]:not(.yl-cookies-a-mano) ytd-consent-bump-v2-lightbox { display: none !important; }
@@ -1642,6 +1643,21 @@ function limpiarDestacados() {
 function vigilarPromos() {
   const columna = document.querySelector("ytd-watch-flexy #related");
   if (columna) vigilar(columna, () => { quitarPromos(); if (activa("promos")) limpiarDestacados(); });
+}
+
+/* ========== Publicaciones en el centro ========== */
+
+// Lo que hay que correrlas para que queden en el centro de la pantalla.
+function centrarPublicaciones() {
+  if (!activa("posts-centrados") && !activa("comentarios-posts")) return;
+  const lista = [...document.querySelectorAll('ytd-browse[page-subtype="channels"] ytd-section-list-renderer > #contents:has(> ytd-backstage-items)')].find((x) => x.offsetWidth);
+  if (!lista) return;
+  const { left, width } = lista.getBoundingClientRect();
+  const hueco = Math.max(0, (width - lista.querySelector("ytd-backstage-items").offsetWidth) / 2);
+  const mover = Math.max(-hueco, Math.min(hueco, window.innerWidth / 2 - (left + width / 2)));
+  const valor = Math.round(mover) + "px";
+  const raiz = document.documentElement.style;
+  if (raiz.getPropertyValue("--yl-centro") !== valor) raiz.setProperty("--yl-centro", valor);
 }
 
 /* ========== Imágenes de las publicaciones ========== */
@@ -3992,6 +4008,7 @@ function cadaPoco() {
   chatCompleto();
   audioOriginal();
   maximaCalidad();
+  centrarPublicaciones();
   comentariosTodos();
   cuidarTraducir();
   cuidarShort();
@@ -4024,6 +4041,7 @@ escuchar(document, "click", alPulsar);
 escuchar(document, "click", alAbrirMas);
 escuchar(document, "mouseover focusin click", alSenalarMas);
 escuchar(document, "mouseover", brilloEntero);
+window.addEventListener("resize", centrarPublicaciones);
 escuchar(document, "pointerdown", empezarArrastre);
 escuchar(document, "pointermove", seguirArrastre);
 escuchar(document, "pointerup pointercancel", soltarArrastre);
