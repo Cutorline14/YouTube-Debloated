@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.12
+// @version      1.5.13
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -384,9 +384,14 @@ html[data-yl~="chips"] #frosted-glass.with-chipbar { height: 56px !important; }
 html[data-yl~="hover-blanco"] :is(yt-lockup-view-model, ytd-rich-item-renderer) .ytSpecTouchFeedbackShapeHoverEffect { background: var(--yl-hover) !important; }
 html[data-yl~="hover-blanco"] :is(yt-lockup-view-model, ytd-rich-item-renderer) .ytSpecTouchFeedbackShapeFill { background-color: var(--yl-hover) !important; }
 html[data-yl~="hover-blanco"] :is(yt-lockup-view-model, ytd-rich-item-renderer) .ytSpecTouchFeedbackShapeStroke { border-color: var(--yl-hover) !important; }
-/* En las listas con flechas, el brillo sobresale por la izquierda y la lista lo cortaba */
-html[data-yl~="hover-blanco"] yt-horizontal-list-renderer:has(yt-lockup-view-model) #scroll-container { margin-inline-start: -12px !important; padding-inline-start: 12px !important; }
-html[data-yl~="hover-blanco"] ytd-browse[page-subtype="channels"] yt-horizontal-list-renderer:has(yt-lockup-view-model) #scroll-container { margin-inline-start: -8px !important; padding-inline-start: 8px !important; }
+/* En las listas con flechas, el brillo sobresale por los lados y la lista lo cortaba. Hay dos
+   tipos: la de "Tú" y la de los canales (ahí el brillo sobresale menos) */
+html[data-yl~="hover-blanco"] [class*="HorizontalShelfViewModelHorizontalContainer"] { margin-inline: -12px !important; }
+html[data-yl~="hover-blanco"] [class*="HorizontalShelfViewModelHorizontalContainer"] > [class*="HorizontalShelfViewModelItems"] { padding-inline: 12px !important; }
+html[data-yl~="hover-blanco"] yt-horizontal-list-renderer:has(yt-lockup-view-model) #scroll-container { margin-inline: -12px !important; }
+html[data-yl~="hover-blanco"] yt-horizontal-list-renderer:has(yt-lockup-view-model) #scroll-container > #items { padding-inline: 12px !important; }
+html[data-yl~="hover-blanco"] ytd-browse[page-subtype="channels"] yt-horizontal-list-renderer:has(yt-lockup-view-model) #scroll-container { margin-inline: -8px !important; }
+html[data-yl~="hover-blanco"] ytd-browse[page-subtype="channels"] yt-horizontal-list-renderer:has(yt-lockup-view-model) #scroll-container > #items { padding-inline: 8px !important; }
 html[data-yl~="hover-blanco"] yt-lockup-view-model .ytLockupViewModelHost { --yt-lockup-metadata-themed-menu-button-additive-background: var(--yl-hover) !important; }
 html[data-yl~="hover-blanco"] yt-lockup-view-model :is(.ytContentMetadataViewModelMetadataRow, .ytContentMetadataViewModelMetadataText) { color: var(--yl-gris) !important; }
 
