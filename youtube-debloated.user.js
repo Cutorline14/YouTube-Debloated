@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.7
+// @version      1.5.8
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -102,7 +102,7 @@ const OPCIONES = [
   { grupo: "Página del vídeo", id: "unirse", texto: "Ocultar botón Unirse", en: "Hide the Join button", activo: true, improve: ["join"] },
   { grupo: "Página del vídeo", id: "gracias", texto: "Ocultar botón Gracias", en: "Hide the Thanks button", activo: true, improve: ["hide-thanks-button"] },
   { grupo: "Página del vídeo", id: "clip", texto: "Ocultar botón Clip", en: "Hide the Clip button", activo: true, improve: ["hide-clip-button"] },
-  { grupo: "Página del vídeo", id: "descargar", texto: "Ocultar botón Descargar", en: "Hide the Download button", activo: false, improve: ["hide-download-button"] },
+  { grupo: "Página del vídeo", id: "sin-descargar", texto: "Ocultar botón Descargar", en: "Hide the Download button", activo: true, improve: ["hide-download-button"] },
   { grupo: "Página del vídeo", id: "resumen", texto: "Ocultar resúmenes con IA", en: "Hide AI summaries", activo: true, improve: ["hide-ai-summary"] },
   { grupo: "Página del vídeo", id: "preguntar", texto: "Ocultar botón Preguntar (IA)", en: "Hide the Ask (AI) button", activo: true, improve: ["hide-ask-button"] },
   { grupo: "Página del vídeo", id: "tienda", texto: "Ocultar productos y entradas", en: "Hide products and tickets", activo: true, improve: ["hide-merch-shelf", "hide-suggested-action"] },
@@ -611,7 +611,7 @@ html[data-yl~="gracias"] ytd-watch-metadata [data-yl-boton="gracias"],
 html[data-yl~="clip"] ytd-watch-metadata [data-yl-boton="clip"],
 html[data-yl~="preguntar"] ytd-watch-metadata [data-yl-boton="preguntar"],
 html[data-yl~="unirse"] ytd-watch-metadata #sponsor-button,
-html[data-yl~="descargar"] ytd-watch-metadata ytd-download-button-renderer,
+html[data-yl~="sin-descargar"] ytd-watch-metadata :is(ytd-download-button-renderer, [data-yl-boton="sin-descargar"]),
 html[data-yl~="gracias"] ytd-watch-metadata :is(yt-button-view-model, ytd-button-renderer):has(
   [aria-label="Gracias"], [aria-label="Thanks"]
 ),
@@ -3128,6 +3128,7 @@ const ICONOS_BOTON = [
   ["compartir", /^SHARE/, /shareEntity/],
   ["guardar", /BOOKMARK|PLAYLIST_ADD|LIBRARY_ADD|^SAVE/, /addToPlaylist|get_add_to_playlist/i],
   ["clip", /CONTENT_CUT|^CLIP/, /engagement-panel-clip/],
+  ["sin-descargar", /DOWNLOAD/, /offlineVideoEndpoint/],
   ["gracias", /MONEY|THANKS/, /super_?thanks/i],
   ["preguntar", /SPARK|GEMINI|^AI_/, /youchat/i],
   ["hype", /HYPE/, /hype/i]
