@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.1.1
+// @version      1.1.2
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -607,7 +607,7 @@ ytd-menu-popup-renderer:has(.yl-fila) { max-width: none !important; max-height: 
 const CSS_PANEL = `
 #yl-panel { --fondo: #fff; --texto: #1f1f1f; --suave: #6b6b6b; --linea: #dcdcdc; --acento: #e0002d; --marca: #e0002d;
   box-sizing: border-box; width: 400px; max-width: calc(100vw - 24px); max-height: 85vh; margin: auto; padding: 0; border: 0; border-radius: 16px;
-  background: var(--fondo); color: var(--texto); font: 15px/1.35 Roboto, "Segoe UI", system-ui, sans-serif; overflow: hidden; outline: none; }
+  background: var(--fondo); color: var(--texto); font: 15px/1.35 "YouTube Sans", Roboto, Arial, sans-serif; overflow: hidden; outline: none; }
 #yl-panel[open] { display: flex; flex-direction: column; }
 html[dark] #yl-panel { --fondo: #282828; --texto: #f1f1f1; --suave: #aaa; --linea: #474747; --acento: #ff5c6c; --marca: #ff3350; color-scheme: dark; }
 #yl-panel::backdrop { background: rgba(0, 0, 0, .5); }
