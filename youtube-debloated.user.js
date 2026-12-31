@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.9
+// @version      1.5.10
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -83,6 +83,7 @@ const OPCIONES = [
   { grupo: "Reproductor", id: "tarjetas", texto: "Ocultar tarjetas sobre el vídeo", en: "Hide cards over the video", activo: true, improve: ["player-hide-cards"] },
   { grupo: "Reproductor", id: "promo-video", texto: "Ocultar el aviso de promoción de pago", en: "Hide the paid promotion notice", activo: true, improve: ["hide-includes-paid-promotion"] },
   { grupo: "Reproductor", id: "botones-completa", texto: "Pantalla completa: sin like, comentarios ni compartir", en: "Full screen: no like, comments or share buttons", activo: true },
+  { grupo: "Reproductor", id: "sin-bajar-completa", texto: "Pantalla completa: la rueda no baja a los vídeos sugeridos", en: "Full screen: no scrolling down to suggested videos", activo: true },
   { grupo: "Reproductor", id: "marca", texto: "Ocultar marca de agua del canal", en: "Hide the channel watermark", activo: true },
   { grupo: "Reproductor", id: "auto-derecho", texto: "Reproducción automática en el clic derecho", en: "Autoplay in the right-click menu", activo: true },
   { grupo: "Reproductor", id: "subs-derecho", texto: "Subtítulos en el clic derecho", en: "Subtitles in the right-click menu", activo: true },
@@ -2921,6 +2922,16 @@ function alMenuDerecho(e) {
 }
 
 /* ---------- Rueda sobre el altavoz ---------- */
+// A pantalla completa, bajar con la rueda sube los controles y una rejilla de vídeos.
+// Los menús del reproductor sí se pueden desplazar, y Ctrl + rueda sigue siendo el zoom.
+function frenarCompleta(e) {
+  if (!document.fullscreenElement || !activa("sin-bajar-completa") || e.ctrlKey) return;
+  if (e.type === "keydown" ? !/^Page(Up|Down)$/.test(e.key) : !dentroDe(e, "ytd-player, #movie_player") || dentroDe(e, ".ytp-popup, .ytp-settings-menu, .ytp-contextmenu")) return;
+  if (e.type === "keydown" && dentroDe(e, "input, textarea, [contenteditable]")) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}
+
 // Pulsa los botones "+" y "-" del panel de velocidad, de 0,05 en 0,05, sin pasar de los
 // límites de su barra.
 let ultimaVelocidad = 0;
@@ -3793,6 +3804,8 @@ escuchar(document, "contextmenu", alMenuDerecho);
 escuchar(window, "wheel", ruedaVolumen, { capture: true, passive: false });
 escuchar(window, "wheel", ruedaVelocidad, { capture: true, passive: false });
 escuchar(window, "wheel", frenarRueda, { capture: true, passive: false });
+escuchar(window, "wheel", frenarCompleta, { capture: true, passive: false }); // después de las otras, que usan la rueda
+escuchar(window, "keydown", frenarCompleta);
 escuchar(window, "keydown", frenarTeclas);
 escuchar(window, "pointerdown keydown", alTocarShort);
 escuchar(document, "keydown", vigilarSalto);
