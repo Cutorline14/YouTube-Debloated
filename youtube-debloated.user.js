@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.19
+// @version      1.5.20
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -314,10 +314,15 @@ html[data-yl~="esqueletos"] ytd-masthead :is(#guide-button yt-icon, .ytSearchbox
 ytd-masthead #guide-button { --yl-icono: ${mascara("menu")}; }
 ytd-masthead .ytSearchboxComponentSearchButton { --yl-icono: ${mascara("lupa")}; }
 ytd-masthead ytd-notification-topbar-button-renderer { --yl-icono: ${mascara("campana")}; }
-/* La barra de la izquierda, hasta que YouTube pone la suya */
-html.yl-barra-espera body::before {
-  content: ""; position: fixed; z-index: 2017; top: 76px; left: 24px; width: 24px; height: 108px; background: var(--yl-texto); pointer-events: none;
-  mask: ${mascara("inicio")} 0 0 / 24px no-repeat, ${mascara("historial")} 0 42px / 24px no-repeat, ${mascara("mas", TRAZO_GRUESO)} 0 84px / 24px no-repeat;
+/* La barra de la izquierda: círculos grises a la vez que el resto del esqueleto, nunca
+   antes, y los iconos de verdad al final, cuando la página ya tiene contenido */
+html.yl-barra-espera ytd-mini-guide-renderer { opacity: 0 !important; }
+html.yl-barra-llega ytd-mini-guide-renderer { animation: yl-aparecer .25s linear; }
+html.yl-barra-espera:not(.yl-en-portada) body:has(ytd-masthead)::before,
+html.yl-barra-espera.yl-en-portada body:has(#home-page-skeleton .rich-thumbnail, ytd-page-manager)::before {
+  content: ""; position: fixed; z-index: 2017; top: 76px; left: 24px; width: 24px; height: 108px; pointer-events: none;
+  background: radial-gradient(circle, var(--yl-hueco) 11.5px, transparent 12px) 0 0 / 24px 42px repeat-y;
+  background-size: 24px 42px; background-position: 0 -9px; animation: yl-aparecer .2s linear;
 }
 
 /* Portada: tantas columnas como tuvo la última vez */
@@ -1891,7 +1896,24 @@ function prepararCarga() {
   }
   if (!activa("esqueletos") || !activa("barra-izquierda") || enVideo() || window.innerWidth < 792 || location.hostname !== "www.youtube.com") return;
   raiz.classList.add("yl-barra-espera");
-  setTimeout(() => raiz.classList.remove("yl-barra-espera"), 10000);
+  raiz.classList.toggle("yl-en-portada", location.pathname === "/");
+  const desde = Date.now();
+  const tarea = setInterval(() => {
+    if (!paginaConContenido() && Date.now() - desde < 8000) return;
+    clearInterval(tarea);
+    raiz.classList.remove("yl-barra-espera", "yl-en-portada");
+    raiz.classList.add("yl-barra-llega");
+    setTimeout(() => raiz.classList.remove("yl-barra-llega"), 400);
+  }, 50);
+}
+
+// Ya se ve algo de la página: una imagen cargada, el vídeo de un Short o un mensaje.
+function paginaConContenido() {
+  const pagina = [...document.querySelectorAll("ytd-page-manager > *")].find((x) => x.offsetHeight);
+  if (!pagina || !document.querySelector(".yl-lateral")) return false;
+  if ([...pagina.querySelectorAll("img")].slice(0, 40).some((x) => x.complete && x.naturalWidth > 1)) return true;
+  if ([...pagina.querySelectorAll("video")].some((x) => x.readyState >= 2)) return true;
+  return !!pagina.querySelector("ytd-message-renderer, ytd-feed-nudge-renderer, ytd-background-promo-renderer");
 }
 
 function aprenderColumnas() {
@@ -1977,7 +1999,6 @@ function ponerDentroDeMas() {
 function barraIzquierda() {
   if (activa("barra-izquierda")) {
     ponerHistorial("yl-lateral", document.querySelector("ytd-mini-guide-entry-renderer:has(a[href='/'])"));
-    if (document.querySelector(".yl-lateral")) document.documentElement.classList.remove("yl-barra-espera");
   }
   if (activa("menu-ordenado")) {
     ponerHistorial("yl-guia", document.querySelector("ytd-guide-renderer ytd-guide-entry-renderer:has(a[href='/'])"));
