@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.2.0
+// @version      1.2.1
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -104,6 +104,7 @@ const OPCIONES = [
   { grupo: "Página del vídeo", id: "relacionados", texto: "Ocultar vídeos relacionados", en: "Hide related videos", activo: false, improve: ["related-videos"] },
   { grupo: "Página del vídeo", id: "comentarios", texto: "Ocultar comentarios", en: "Hide comments", activo: false, improve: ["comments"] },
   { grupo: "Página del vídeo", id: "comentarios-todos", texto: "Comentarios: siempre todos, no solo los destacados", en: "Comments: always all of them, not just the top ones", activo: true },
+  { grupo: "Página del vídeo", id: "comentarios-idioma", texto: "Comentarios: traducirlos al idioma en que tengas YouTube", en: "Comments: translate them into the language YouTube is in", activo: true },
   { grupo: "Página del vídeo", id: "chat-completo", texto: "Chat en directo: siempre todos los mensajes", en: "Live chat: always all messages", activo: true },
   { grupo: "Página del vídeo", id: "chat", texto: "Ocultar chat en directo", en: "Hide live chat", activo: false, improve: ["livechat"] }
 ];
@@ -136,7 +137,7 @@ const INGLES = {
   "Doblaje normal": "Normal dub", "Doblaje por IA": "AI dub",
   "Traducido automáticamente": "Auto-translated", "Traducidos automáticamente": "Auto-translated",
   "Reproducción automática": "Autoplay", "Subtítulos": "Subtitles", "Modo cine": "Theater mode", "Luz ambiental": "Ambient light",
-  "segundo": "second", "segundos": "seconds"
+  "segundo": "second", "segundos": "seconds", "Traducir": "Translate", "Ver original": "See original"
 };
 for (const o of OPCIONES) INGLES[o.texto] = o.en;
 
@@ -508,6 +509,14 @@ html:not([data-yl~="shorts-volver"]) .yl-volver { display: none; }
 
 /* ---------- Página del vídeo ---------- */
 html[data-yl~="comentarios-todos"] .yl-aviso-comentarios { display: none !important; }
+/* Traducir un comentario: el botón propio ocupa el sitio del de YouTube */
+html[data-yl~="comentarios-idioma"] .translate-button.yl-otro-idioma,
+.translate-button:is([hidden], :not(.yl-otro-idioma)) + .yl-traducir,
+html:not([data-yl~="comentarios-idioma"]) :is(.yl-traducir, .yl-comentario),
+html[data-yl~="comentarios-idioma"] #content-text:has(> .yl-comentario) > :not(.yl-comentario) { display: none !important; }
+.yl-traducir { display: block; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--yl-gris); font: 500 14px/20px Roboto, Arial, sans-serif; cursor: pointer; }
+.yl-traducir:hover { color: var(--yl-texto); }
+.yl-comentario { white-space: pre-wrap; }
 /* No se ven hasta que están todos: así no salen primero unos y luego otros */
 html[data-yl~="comentarios-todos"]:not(.yl-comentarios-listos) :is(ytd-comments, [target-id="engagement-panel-comments-section"]) ytd-item-section-renderer > #contents { visibility: hidden !important; }
 html[data-yl~="clasica"] #fixed-side-menu,
@@ -2989,6 +2998,85 @@ function alOrdenarComentarios(e) {
   }
 }
 
+/* ---------- Traducir comentarios al idioma de YouTube ---------- */
+// YouTube los traduce al idioma de tu cuenta, aunque tengas la página en otro. Cuando
+// no coinciden, se pone un botón igual que traduce al de la página.
+const BOTON_TRADUCIR = "ytd-tri-state-button-view-model.translate-button";
+
+// El texto del comentario, con sus emojis (que son imágenes).
+function textoComentario(contenido) {
+  let texto = "";
+  const paseo = document.createTreeWalker(contenido, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  while (paseo.nextNode()) {
+    const nodo = paseo.currentNode;
+    if (nodo.parentElement.closest(".yl-comentario")) continue;
+    texto += nodo.nodeType === Node.TEXT_NODE ? nodo.data : nodo.localName === "img" ? nodo.alt : "";
+  }
+  return texto;
+}
+
+async function traducirComentario(boton, contenido) {
+  const puesta = contenido.querySelector(".yl-comentario");
+  if (puesta) {
+    puesta.remove();
+    boton.textContent = enYouTube("Traducir");
+    return;
+  }
+  const original = textoComentario(contenido);
+  const lineas = original.split("\n");
+  boton.disabled = true;
+  try {
+    // De pocas en pocas, para que la petición no sea demasiado larga.
+    for (let i = 0; i < lineas.length;) {
+      const tanda = [];
+      let letras = 0;
+      while (i < lineas.length && (!tanda.length || (tanda.length < 30 && letras + lineas[i].length < 1500))) {
+        letras += lineas[i].length;
+        tanda.push(i++);
+      }
+      const conTexto = tanda.filter((n) => lineas[n].trim());
+      if (!conTexto.length) continue;
+      const hechas = await traducirFrases(conTexto.map((n) => lineas[n]), "auto", TU_IDIOMA);
+      conTexto.forEach((n, k) => { lineas[n] = String([hechas[k]].flat()[0] ?? lineas[n]); });
+    }
+    if (textoComentario(contenido) !== original) return; // ya es otro comentario
+    const caja = crear("span", "yl-comentario", lineas.join("\n"));
+    caja.dataset.ylDe = original;
+    contenido.append(caja);
+    boton.textContent = enYouTube("Ver original");
+  } catch { /* sin conexión: se queda como estaba y se puede volver a pulsar */
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+function cuidarTraducir() {
+  if (!activa("comentarios-idioma")) return;
+  const miIdioma = nombreIdioma(TU_IDIOMA.split("-")[0]).toLowerCase();
+  for (const suyo of document.querySelectorAll(BOTON_TRADUCIR)) {
+    const contenido = suyo.closest("ytd-comment-view-model")?.querySelector("#content-text");
+    const nombre = suyo.textContent.trim().toLowerCase();
+    if (!contenido) continue;
+    // YouTube reutiliza los comentarios: si ya es otro, fuera la traducción anterior.
+    const puesta = contenido.querySelector(".yl-comentario");
+    let boton = suyo.nextElementSibling?.matches(".yl-traducir") ? suyo.nextElementSibling : null;
+    if (puesta && puesta.dataset.ylDe !== textoComentario(contenido)) {
+      puesta.remove();
+      if (boton) boton.textContent = enYouTube("Traducir");
+    }
+    if (suyo.hidden || !nombre) continue;
+    const distinto = !nombre.includes(miIdioma);
+    if (suyo.classList.contains("yl-otro-idioma") !== distinto) suyo.classList.toggle("yl-otro-idioma", distinto);
+    if (!distinto || boton) continue;
+    boton = crear("button", "yl-traducir", enYouTube("Traducir"));
+    boton.addEventListener("click", (e) => {
+      e.stopPropagation();
+      traducirComentario(e.currentTarget, contenido);
+    });
+    suyo.after(boton);
+  }
+}
+
 /* ---------- Chat en directo con todos los mensajes ---------- */
 // YouTube empieza en "Chat destacado", que esconde mensajes. Se elige la segunda
 // opción (el chat completo) y se quita el desplegable, que ya no hace falta.
@@ -3231,6 +3319,7 @@ function cadaPoco() {
   if (document.visibilityState === "hidden") return;
   chatCompleto();
   comentariosTodos();
+  cuidarTraducir();
   cuidarShort();
   if (!enVideo()) {
     subsRevisados = null;
