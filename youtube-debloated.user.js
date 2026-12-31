@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.4
+// @version      1.5.5
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -36,6 +36,7 @@ const OPCIONES = [
   { grupo: "General", id: "shorts-uno", texto: "Shorts: solo el que abres, sin pasar a otros", en: "Shorts: only the one you open, no scrolling to others", activo: true },
   { grupo: "General", id: "shorts-limpio", texto: "Shorts: solo likes, comentarios y volumen", en: "Shorts: only likes, comments and volume", activo: true },
   { grupo: "General", id: "shorts-volver", texto: "Shorts: flecha para volver al canal", en: "Shorts: arrow to go back to the channel", activo: true },
+  { grupo: "General", id: "shorts-musica", texto: "Shorts: «Guardar música» en pequeño, al lado de la canción", en: "Shorts: small “Save music” button next to the song", activo: true },
   { grupo: "General", id: "nombre-canal", texto: "Pulsar el nombre del canal lleva al canal", en: "Clicking the channel name opens the channel", activo: true },
   { grupo: "General", id: "canal-videos", texto: "Abrir los canales en Vídeos", en: "Open channels on the Videos tab", activo: true },
   { grupo: "General", id: "banner", texto: "Mantener siempre visible el banner del canal", en: "Always show the channel banner", activo: true },
@@ -337,6 +338,18 @@ html[data-yl~="anuncios"] :is(
 
 .yl-vistas:not(:empty) { display: inline-flex; align-items: center; gap: 2px; margin-inline-end: 8px; }
 .yl-vistas svg { width: 12px; height: 12px; }
+
+/* "Guardar música" es la primera fila del bloque: pasa a la última, a la derecha de la canción */
+html[data-yl~="shorts-musica"] yt-reel-metapanel-view-model:has(yt-shorts-suggested-action-view-model) { flex-flow: row wrap !important; align-items: center; column-gap: 8px; }
+html[data-yl~="shorts-musica"] yt-reel-metapanel-view-model:has(yt-shorts-suggested-action-view-model) > .ytReelMetapanelViewModelMetapanelItem { flex: 0 0 100%; min-width: 0; }
+html[data-yl~="shorts-musica"] yt-reel-metapanel-view-model:has(yt-shorts-suggested-action-view-model) > .ytReelMetapanelViewModelMetapanelItem:has(yt-reel-carousel-view-model) { flex: 0 0 auto; order: 1; max-width: calc(100% - 130px) !important; }
+html[data-yl~="shorts-musica"] yt-reel-metapanel-view-model:has(yt-shorts-suggested-action-view-model) > .ytReelMetapanelViewModelMetapanelItem:has(yt-shorts-suggested-action-view-model) { flex: 0 0 auto; order: 2; max-width: 100%; margin: 4px 0 0; padding: 0; }
+html[data-yl~="shorts-musica"] yt-reel-metapanel-view-model yt-shorts-suggested-action-view-model { display: flex; margin: 0; }
+html[data-yl~="shorts-musica"] yt-reel-metapanel-view-model yt-shorts-suggested-action-view-model :is([class*="InnerContainer"], button) { display: flex; align-items: center; height: 24px !important; min-height: 0 !important; padding: 0 !important; border-radius: 12px !important; }
+html[data-yl~="shorts-musica"] yt-reel-metapanel-view-model yt-shorts-suggested-action-view-model [class*="LeadingSection"] { display: flex; align-items: center; width: auto; height: 16px; margin: 0 4px 0 8px; padding: 0; }
+html[data-yl~="shorts-musica"] yt-reel-metapanel-view-model yt-shorts-suggested-action-view-model :is(.ytIconWrapperHost, .yt-icon-shape) { width: 16px; height: 16px; margin: 0; padding: 0; }
+html[data-yl~="shorts-musica"] yt-reel-metapanel-view-model yt-shorts-suggested-action-view-model :is([class*="TextSection"], [class*="PrimaryText"]) { height: auto; margin: 0; padding: 0; font-size: 12px; line-height: 16px; }
+html[data-yl~="shorts-musica"] yt-reel-metapanel-view-model yt-shorts-suggested-action-view-model [class*="TextSection"] { margin-inline-end: 8px; }
 
 /* Las publicaciones de un canal, en el centro y no pegadas a la izquierda */
 html[data-yl~="posts-centrados"] ytd-browse[page-subtype="channels"] ytd-section-list-renderer > #contents > ytd-backstage-items { margin-inline: auto !important; }
