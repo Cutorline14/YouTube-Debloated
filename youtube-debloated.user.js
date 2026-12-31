@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.23
+// @version      1.5.24
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -42,7 +42,7 @@ const OPCIONES = [
   { grupo: "General", id: "banner", texto: "Mantener siempre visible el banner del canal", en: "Always show the channel banner", activo: true },
   { grupo: "General", id: "posts-centrados", texto: "Publicaciones de los canales en el centro", en: "Channel posts in the center", activo: true },
   { grupo: "General", id: "comentarios-posts", texto: "Comentarios de las publicaciones en el centro", en: "Comments on channel posts in the center", activo: true },
-  { grupo: "General", id: "arrastrar-imagenes", texto: "Pasar las imágenes de las publicaciones arrastrando con el ratón", en: "Swipe through post images by dragging with the mouse", activo: true },
+  { grupo: "General", id: "arrastrar-imagenes", texto: "Pasar las imágenes de las publicaciones y las filas de vídeos arrastrando con el ratón", en: "Swipe through post images and rows of videos by dragging with the mouse", activo: true },
   { grupo: "General", id: "promos", texto: "Ocultar promociones, encuestas y Premium", en: "Hide promotions, surveys and Premium offers", activo: true },
   { grupo: "General", id: "anuncios", texto: "Ocultar anuncios en portada y búsquedas", en: "Hide ads on the home page and in search", activo: true },
   { grupo: "General", id: "cookies", texto: "Rechazar siempre las cookies, sin que salga el aviso", en: "Always reject cookies, without showing the notice", activo: true },
@@ -1712,7 +1712,7 @@ function centrarPublicaciones() {
   if (raiz.getPropertyValue("--yl-centro") !== valor) raiz.setProperty("--yl-centro", valor);
 }
 
-/* ========== Imágenes de las publicaciones ========== */
+/* ========== Arrastrar con el ratón ========== */
 
 // YouTube solo deja deslizarlas con el dedo. Aquí, con el ratón: la imagen lo sigue y al
 // soltar encaja. Las mueve YouTube, así las flechas saben siempre por cuál vas.
@@ -1722,11 +1722,13 @@ let finArrastre = 0;
 function empezarArrastre(e) {
   arrastre = null;
   if (e.button !== 0 || e.pointerType !== "mouse" || !activa("arrastrar-imagenes")) return;
+  const lista = !dentroDe(e, "button") && dentroDe(e, FILAS_DE_VIDEOS);
+  if (lista) arrastre = arrastreDeFila(e, lista);
   const caja = dentroDe(e, "ytd-post-multi-image-renderer #scroll-container");
   const fila = caja && caja.querySelector("#items");
   if (!fila || fila.childElementCount < 2) return;
-  const lista = real(caja.closest("ytd-post-multi-image-renderer"));
-  const mando = [lista.polymerController, lista.inst, lista].find((x) => x && x.scrollItemsTo);
+  const carrusel = real(caja.closest("ytd-post-multi-image-renderer"));
+  const mando = [carrusel.polymerController, carrusel.inst, carrusel].find((x) => x && x.scrollItemsTo);
   if (!mando || mando.isClickDragScrollEnabled?.()) return; // si un día lo trae YouTube, sobra
   const desde = Math.abs(caja.getBoundingClientRect().left - fila.getBoundingClientRect().left);
   arrastre = {
@@ -1734,6 +1736,46 @@ function empezarArrastre(e) {
     ancho: fila.firstElementChild.getBoundingClientRect().width,
     sentido: getComputedStyle(caja).direction === "rtl" ? -1 : 1
   };
+}
+
+// Las filas de vídeos con flechas: "Tú" y las de los canales.
+const FILAS_DE_VIDEOS = '[class*="HorizontalShelfViewModelHorizontalContainer"], yt-horizontal-list-renderer #scroll-container';
+
+function arrastreDeFila(e, caja) {
+  const fila = caja.querySelector('#items, [class*="HorizontalShelfViewModelItems"]');
+  if (!fila?.childElementCount) return null;
+  // En los canales solo están los que caben: se le pide a YouTube que ponga los demás.
+  const lista = real(caja.closest("yt-horizontal-list-renderer"));
+  const perezosa = [lista?.polymerController, lista?.inst, lista].find((x) => x?.ytLazyListBehavior);
+  perezosa?.ytLazyListBehavior.fillRemainingListItems?.();
+  const tope = () => {
+    const primero = fila.firstElementChild.getBoundingClientRect();
+    const ultimo = fila.lastElementChild.getBoundingClientRect();
+    const { paddingLeft, paddingRight } = getComputedStyle(fila);
+    return Math.max(ultimo.right, primero.right) - Math.min(primero.left, ultimo.left) + parseFloat(paddingLeft) + parseFloat(paddingRight) - caja.clientWidth;
+  };
+  if (tope() < 20 && !flechasDeFila(caja)[1]?.offsetWidth) return null; // ya se ven todos
+  const sentido = getComputedStyle(caja).direction === "rtl" ? -1 : 1;
+  const antes = fila.style.transform;
+  const desde = Math.abs(new DOMMatrixReadOnly(getComputedStyle(fila).transform).m41);
+  return {
+    fila, desde, sentido, x: e.clientX, y: e.clientY, cuando: e.timeStamp, activo: false,
+    mando: { scrollItemsTo: (sitio) => { fila.style.transform = `translateX(${-sentido * Math.max(0, Math.min(sitio, tope()))}px)`; } },
+    // Al soltar se pulsa su flecha: así YouTube sabe siempre por dónde vas.
+    alSoltar(dx, rapido) {
+      const flecha = (rapido || Math.abs(dx) > 80) && flechasDeFila(caja)[dx < 0 ? 1 : 0];
+      if (flecha && !flecha.disabled && flecha.getAttribute("aria-disabled") !== "true") flecha.click();
+      else fila.style.transform = antes; // no había más, o ha sido poco: vuelve a su sitio
+    }
+  };
+}
+
+// [anterior, siguiente]. En "Tú" están arriba, después de "Ver todo".
+function flechasDeFila(caja) {
+  const lista = caja.closest("horizontal-shelf-view-model, yt-horizontal-list-renderer") || caja.parentElement.parentElement;
+  const arriba = [...lista.querySelectorAll('[class*="HorizontalShelfViewModelHeader"] button')].filter((x) => !x.textContent.trim());
+  if (arriba.length >= 2) return arriba.slice(-2);
+  return ["Left", "Right"].map((lado) => lista.querySelector(`[class*="HorizontalShelfViewModel${lado}Arrow"] button, #${lado.toLowerCase()}-arrow button`));
 }
 
 function seguirArrastre(e) {
@@ -1758,9 +1800,10 @@ function soltarArrastre(e) {
   document.documentElement.classList.remove("yl-arrastrando");
   a.fila.style.transition = "";
   const dx = (e.clientX - a.x) * a.sentido;
-  const actual = Math.round(a.desde / a.ancho);
   // Un gesto rápido, o una cuarta parte de la imagen, basta para pasar.
   const rapido = Math.abs(dx) > 30 && e.timeStamp - a.cuando < 300;
+  if (a.alSoltar) return void a.alSoltar(dx, rapido);
+  const actual = Math.round(a.desde / a.ancho);
   const destino = rapido ? actual - Math.sign(dx) : Math.round((a.desde - dx) / a.ancho - Math.sign(dx) * 0.25);
   const final = Math.max(0, Math.min(destino, a.fila.childElementCount - 1));
   a.mando.scrollItemsTo(final * a.ancho);
@@ -1769,7 +1812,7 @@ function soltarArrastre(e) {
 
 // Al soltar no cuenta como un clic en la imagen.
 function sinClicAlArrastrar(e) {
-  if (Date.now() - finArrastre > 100 || !dentroDe(e, "ytd-post-multi-image-renderer")) return;
+  if (!e.isTrusted || Date.now() - finArrastre > 100 || !dentroDe(e, `ytd-post-multi-image-renderer, ${FILAS_DE_VIDEOS}`)) return;
   e.preventDefault();
   e.stopImmediatePropagation();
 }
@@ -1836,14 +1879,27 @@ function tipoPagina() {
   return canal === null ? uno : "canal-" + (canal || "featured");
 }
 
+// La de esta página y este tamaño de ventana. De un apartado de un canal que no se ha
+// abierto nunca vale la cabecera de otro: arriba son iguales.
+function plantillaDe(tipo) {
+  const plantillas = GM_getValue("plantillasPagina", {});
+  const sirve = (x) => x && Math.abs(x.ancho - window.innerWidth) <= 20;
+  if (sirve(plantillas[tipo])) return plantillas[tipo];
+  if (!tipo.startsWith("canal-")) return null;
+  const otra = Object.keys(plantillas).find((x) => x.startsWith("canal-") && sirve(plantillas[x]));
+  if (!otra) return null;
+  const { huecos } = plantillas[otra];
+  const foto = huecos.find(([, y, ancho, alto]) => y > 60 && ancho > 100 && Math.abs(ancho - alto) < 3);
+  return foto ? { huecos: huecos.filter(([, y, , alto]) => y + alto < foto[1] + foto[3] + 60) } : null;
+}
+
 function taparCarga() {
   if (!activa("esqueletos") || location.hostname !== "www.youtube.com" || carga.capa) return;
   const tipo = tipoPagina();
-  const guardada = GM_getValue("plantillas", {})[tipo];
-  const vale = guardada && Math.abs(guardada.ancho - window.innerWidth) <= 20;
+  const guardada = plantillaDe(tipo);
   carga.capa = crear("div");
   carga.capa.id = "yl-carga";
-  for (const [x, y, ancho, alto, radio] of vale ? guardada.huecos : huecosIniciales(tipo)) {
+  for (const [x, y, ancho, alto, radio] of guardada?.huecos || huecosIniciales(tipo)) {
     const hueco = crear("i");
     hueco.style.cssText = `left:${x}px;top:${y}px;width:${ancho}px;height:${alto}px;border-radius:${radio}px`;
     carga.capa.append(hueco);
@@ -1866,7 +1922,9 @@ function destapar() {
   Object.assign(carga, { capa: null, retenido: null });
   if (retenido) retenido.playVideo();
   setTimeout(() => capa.remove(), 250);
-  setTimeout(medirPagina, 2000);
+  // Pronto, por si te vas enseguida, y otra vez cuando ya está quieta.
+  setTimeout(medirPagina, 500);
+  setTimeout(medirPagina, 2500);
 }
 
 // El vídeo no empieza hasta que se ve: si no, se perdería el principio.
@@ -2002,12 +2060,28 @@ const PIEZAS = [
 ];
 const SIN_BOTONES = "yt-searchbox, #movie_player, #shorts-player, yt-lockup-view-model, ytd-rich-item-renderer, ytd-comment-thread-renderer, ytd-watch-metadata #description, #yl-carga";
 
+// Al cambiar de página, la dirección cambia antes que lo que se ve: sin esto se podía
+// apuntar la portada como si fuera un canal.
+let cambiandoPagina = false;
+
+function esDeEstaDireccion(pagina) {
+  if (cambiandoPagina) return false;
+  const tipo = tipoPagina();
+  const clase = pagina.getAttribute("page-subtype");
+  if (tipo.startsWith("video")) return pagina.localName === "ytd-watch-flexy";
+  if (tipo === "shorts") return pagina.localName === "ytd-shorts";
+  if (tipo === "results") return pagina.localName === "ytd-search";
+  if (tipo === "portada") return clase === "home";
+  if (tipo.startsWith("canal-") || tipo === "post") return clase === "channels";
+  return pagina.localName === "ytd-browse" && clase !== "home" && clase !== "channels";
+}
+
 function medirPagina() {
   if (carga.capa || document.hidden || !activa("esqueletos") || window.scrollY > 5 || document.fullscreenElement) return;
   if (document.querySelector("tp-yt-app-drawer#guide[opened]")) return;
   guardarLogo();
   const pagina = paginaVisible();
-  if (!pagina || !pagina.querySelector("img")) return;
+  if (!pagina || !pagina.querySelector("img") || !esDeEstaDireccion(pagina)) return;
   const huecos = [];
   const dentroDeOtro = (x, y, ancho, alto) => huecos.some(([a, b, c, d]) => x >= a - 2 && y >= b - 2 && x + ancho <= a + c + 2 && y + alto <= b + d + 2);
   for (const [selector, forma] of PIEZAS) {
@@ -2019,11 +2093,11 @@ function medirPagina() {
     }
   }
   if (huecos.length < 8) return;
-  const plantillas = GM_getValue("plantillas", {});
+  const plantillas = GM_getValue("plantillasPagina", {});
   const tipo = tipoPagina();
   const nueva = { ancho: window.innerWidth, huecos };
   if (JSON.stringify(plantillas[tipo]) === JSON.stringify(nueva)) return;
-  GM_setValue("plantillas", { ...plantillas, [tipo]: nueva });
+  GM_setValue("plantillasPagina", { ...plantillas, [tipo]: nueva });
 }
 
 function medirPieza(el, forma) {
@@ -2095,20 +2169,36 @@ function huecosIniciales(tipo) {
   }
   const inicio = (conBarra ? 72 : 0) + 16;
   const total = ancho - inicio - 16;
-  const columnas = total < 604 ? 1 : total < 890 ? 2 : 3;
-  const hueco = total / columnas;
-  const foto = (hueco - 16) * 0.5625;
-  const conFoto = !tipo.startsWith("canal");
-  for (let y = 80; y < alto; y += foto + 108) {
-    for (let n = 0; n < columnas; n++) {
-      const x = inicio + 8 + n * hueco;
-      const texto = conFoto ? 44 : 0;
-      tarjeta(x, y, hueco - 16, foto);
-      if (conFoto) huecos.push([x, y + foto + 12, 36, 36, 18]);
-      barra(x + texto, y + foto + 16, (hueco - 16 - texto) * 0.9);
-      barra(x + texto, y + foto + 42, (hueco - 16 - texto) * 0.6);
+  // Vídeos en filas: "paso" es lo que hay de uno al siguiente.
+  const rejilla = (izquierda, arriba, columnas, paso, conFoto) => {
+    const foto = (paso - 16) * 0.5625;
+    for (let y = arriba; y < alto; y += foto + (conFoto ? 108 : 88)) {
+      for (let n = 0; n < columnas; n++) {
+        const x = izquierda + n * paso;
+        const texto = conFoto ? 44 : 0;
+        tarjeta(x, y, paso - 16, foto);
+        if (conFoto) huecos.push([x, y + foto + 12, 36, 36, 18]);
+        barra(x + texto, y + foto + 16, (paso - 16 - texto) * 0.9);
+        barra(x + texto, y + foto + 40, (paso - 16 - texto) * 0.6);
+      }
     }
+  };
+  if (tipo === "portada" || tipo === "feed-subscriptions") {
+    const columnas = total < 604 ? 1 : total < 890 ? 2 : 3;
+    rejilla(inicio + 8, 80, columnas, total / columnas, true);
+  } else if (tipo.startsWith("canal-")) {
+    const lado = conBarra ? 72 : 0;
+    const columnas = Math.max(1, Math.min(3, Math.floor((ancho - lado) / 436)));
+    const x = lado + (ancho - lado - columnas * 436) / 2;
+    const y = 220 + Math.min(1680, ancho - 106) * 0.121;
+    huecos.push([x + 12, y, 160, 160, 80]);
+    barra(x + 188, y, 115, 20);
+    barra(x + 188, y + 40, 167, 10);
+    huecos.push([x + 188, y + 131, 96, 40, 20], [x + 292, y + 131, 89, 40, 20]);
+    [[15, 43], [85, 49], [158, 47], [230, 48], [305, 41]].forEach(([a, b]) => barra(x + a, y + 197, b, 10));
+    if (/videos|streams/.test(tipo)) rejilla(x, y + 299, columnas, 436, false);
   }
+  // En las demás, solo lo de arriba y la barra: mejor nada que algo que no es.
   return huecos;
 }
 
@@ -4463,7 +4553,8 @@ escuchar(document, "yt-navigate-start yt-navigate-finish", cineAlEntrar, false);
 escuchar(document, "yt-navigate-start yt-navigate-finish", comentariosTodos, false);
 for (const accion of [recordarOrigenShort, () => esperar(colocarShort, 20, 100), alNavegar, comprobarInicio, vaciarBusqueda]) escuchar(document, "yt-navigate-finish", accion, false);
 escuchar(window, "pagehide", recordarAudio);
-escuchar(document, "yt-navigate-finish", () => setTimeout(medirPagina, 3000), false);
+escuchar(document, "yt-navigate-start", () => { cambiandoPagina = true; }, false);
+escuchar(document, "yt-navigate-finish", () => { cambiandoPagina = false; setTimeout(medirPagina, 1500); setTimeout(medirPagina, 4000); }, false);
 
 // Repasos periódicos.
 setInterval(cadaPoco, 300);
