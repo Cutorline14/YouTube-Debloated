@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.15
+// @version      1.5.16
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -41,6 +41,8 @@ const OPCIONES = [
   { grupo: "General", id: "canal-videos", texto: "Abrir los canales en Vídeos", en: "Open channels on the Videos tab", activo: true },
   { grupo: "General", id: "banner", texto: "Mantener siempre visible el banner del canal", en: "Always show the channel banner", activo: true },
   { grupo: "General", id: "posts-centrados", texto: "Publicaciones de los canales en el centro", en: "Channel posts in the center", activo: true },
+  { grupo: "General", id: "comentarios-posts", texto: "Comentarios de las publicaciones en el centro", en: "Comments on channel posts in the center", activo: true },
+  { grupo: "General", id: "arrastrar-imagenes", texto: "Pasar las imágenes de las publicaciones arrastrando con el ratón", en: "Swipe through post images by dragging with the mouse", activo: true },
   { grupo: "General", id: "promos", texto: "Ocultar promociones, encuestas y Premium", en: "Hide promotions, surveys and Premium offers", activo: true },
   { grupo: "General", id: "anuncios", texto: "Ocultar anuncios en portada y búsquedas", en: "Hide ads on the home page and in search", activo: true },
   { grupo: "General", id: "cookies", texto: "Rechazar siempre las cookies, sin que salga el aviso", en: "Always reject cookies, without showing the notice", activo: true },
@@ -66,7 +68,8 @@ const OPCIONES = [
   { grupo: "Menús y cabecera", id: "crear", texto: "Ocultar botón Crear", en: "Hide the Create button", activo: true, improve: ["header-hide-right-buttons"] },
   { grupo: "Menús y cabecera", id: "campana", texto: "Ocultar notificaciones", en: "Hide notifications", activo: false, improve: ["header-hide-right-buttons"] },
   { grupo: "Reproductor", id: "cine-al-entrar", texto: "Abrir cada vídeo en modo cine", en: "Open every video in theater mode", activo: true, improve: ["forced-theater-mode"] },
-  { grupo: "Reproductor", id: "calidad", texto: "Máxima calidad siempre", en: "Always the highest quality", activo: true },
+  { grupo: "Reproductor", id: "calidad", texto: "Máxima calidad siempre, con bitrate mejorado si tienes Premium", en: "Always the highest quality, with enhanced bitrate if you have Premium", activo: true },
+  { grupo: "Reproductor", id: "sin-bitrate", texto: "Quitar «Bitrate mejorado» (Premium) del menú de calidad", en: "Remove “Enhanced bitrate” (Premium) from the quality menu", activo: false },
   { grupo: "Reproductor", id: "engranaje", texto: "Engranaje limpio: sin efectos de sonido, iluminación ni temporizador", en: "Clean settings menu: no sound effects, lighting or sleep timer", activo: true },
   { grupo: "Reproductor", id: "rueda-volumen", texto: "Rueda del ratón sobre el altavoz para el volumen", en: "Mouse wheel over the speaker changes the volume", activo: true },
   { grupo: "Reproductor", id: "rueda-velocidad", texto: "Rueda del ratón sobre el panel de velocidad para cambiarla", en: "Mouse wheel over the speed panel changes the speed", activo: true },
@@ -111,7 +114,7 @@ const OPCIONES = [
   { grupo: "Página del vídeo", id: "tienda", texto: "Ocultar productos y entradas", en: "Hide products and tickets", activo: true, improve: ["hide-merch-shelf", "hide-suggested-action"] },
   { grupo: "Página del vídeo", id: "relacionados", texto: "Ocultar vídeos relacionados", en: "Hide related videos", activo: false, improve: ["related-videos"] },
   { grupo: "Página del vídeo", id: "comentarios", texto: "Ocultar comentarios", en: "Hide comments", activo: false, improve: ["comments"] },
-  { grupo: "Página del vídeo", id: "comentarios-todos", texto: "Comentarios: siempre todos, no solo los destacados", en: "Comments: always all of them, not just the top ones", activo: true },
+  { grupo: "Página del vídeo", id: "comentarios-todos", texto: "Comentarios: en los vídeos siempre todos; en las publicaciones, los mejores", en: "Comments: always all of them on videos, top ones on posts", activo: true },
   { grupo: "Página del vídeo", id: "comentarios-idioma", texto: "Comentarios: traducirlos al idioma elegido arriba", en: "Comments: translate them into the language chosen above", activo: true },
   { grupo: "Página del vídeo", id: "descripcion-traducir", texto: "Descripción: botón para traducirla a ese mismo idioma", en: "Description: button to translate it into that same language", activo: true },
   { grupo: "Página del vídeo", id: "chat-completo", texto: "Chat en directo: siempre todos los mensajes", en: "Live chat: always all messages", activo: true },
@@ -314,6 +317,9 @@ html[data-yl~="acerca-resultados"] ytd-search-header-renderer #about-these-resul
   display: none !important;
 }
 
+/* Solo quita la fila del menú: con Premium, la máxima calidad se sigue eligiendo sola */
+html[data-yl~="sin-bitrate"] .ytp-quality-menu .ytp-menuitem:has(.ytp-premium-label) { display: none !important; }
+
 /* La velocidad 3.0 solo se quita si es un anuncio de Premium; con Premium no lleva la "P" */
 html[data-yl~="promos"] .ytp-variable-speed-panel-preset-button-wrapper:has(.ytp-variable-speed-panel-premium-upsell-icon),
 html[data-yl~="promos"] :is(.yl-premium, .yl-promo, .yl-destacado),
@@ -356,6 +362,9 @@ html[data-yl~="shorts-musica"] yt-reel-metapanel-view-model yt-shorts-suggested-
 
 /* Las publicaciones de un canal, en el centro y no pegadas a la izquierda */
 html[data-yl~="posts-centrados"] ytd-browse[page-subtype="channels"] ytd-section-list-renderer > #contents > ytd-backstage-items { margin-inline: auto !important; }
+html.yl-arrastrando, html.yl-arrastrando * { cursor: grabbing !important; user-select: none !important; }
+/* Sus comentarios, con el mismo ancho que la publicación */
+html[data-yl~="comentarios-posts"] ytd-browse[page-subtype="channels"] ytd-section-list-renderer > #contents > ytd-backstage-items ~ ytd-comments { margin-inline: auto !important; max-width: 642px !important; }
 
 /* Aviso de cookies. Solo se deja ver si no se ha podido rechazar */
 html[data-yl~="cookies"]:not(.yl-cookies-a-mano) ytd-consent-bump-v2-lightbox { display: none !important; }
@@ -1635,6 +1644,73 @@ function vigilarPromos() {
   if (columna) vigilar(columna, () => { quitarPromos(); if (activa("promos")) limpiarDestacados(); });
 }
 
+/* ========== Imágenes de las publicaciones ========== */
+
+// YouTube solo deja deslizarlas con el dedo. Aquí, con el ratón: la imagen lo sigue y al
+// soltar encaja. Las mueve YouTube, así las flechas saben siempre por cuál vas.
+let arrastre = null;
+let finArrastre = 0;
+
+function empezarArrastre(e) {
+  arrastre = null;
+  if (e.button !== 0 || e.pointerType !== "mouse" || !activa("arrastrar-imagenes")) return;
+  const caja = dentroDe(e, "ytd-post-multi-image-renderer #scroll-container");
+  const fila = caja && caja.querySelector("#items");
+  if (!fila || fila.childElementCount < 2) return;
+  const lista = real(caja.closest("ytd-post-multi-image-renderer"));
+  const mando = [lista.polymerController, lista.inst, lista].find((x) => x && x.scrollItemsTo);
+  if (!mando || mando.isClickDragScrollEnabled?.()) return; // si un día lo trae YouTube, sobra
+  const desde = Math.abs(caja.getBoundingClientRect().left - fila.getBoundingClientRect().left);
+  arrastre = {
+    mando, fila, desde, x: e.clientX, y: e.clientY, cuando: e.timeStamp, activo: false,
+    ancho: fila.firstElementChild.getBoundingClientRect().width,
+    sentido: getComputedStyle(caja).direction === "rtl" ? -1 : 1
+  };
+}
+
+function seguirArrastre(e) {
+  if (!arrastre) return;
+  if (!(e.buttons & 1)) return void soltarArrastre(e);
+  const dx = (e.clientX - arrastre.x) * arrastre.sentido;
+  if (!arrastre.activo) {
+    if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - arrastre.y)) return;
+    arrastre.activo = true;
+    arrastre.fila.style.transition = "none";
+    document.documentElement.classList.add("yl-arrastrando");
+  }
+  e.preventDefault();
+  arrastre.mando.scrollItemsTo(arrastre.desde - dx);
+}
+
+function soltarArrastre(e) {
+  const a = arrastre;
+  arrastre = null;
+  if (!a || !a.activo) return;
+  finArrastre = Date.now();
+  document.documentElement.classList.remove("yl-arrastrando");
+  a.fila.style.transition = "";
+  const dx = (e.clientX - a.x) * a.sentido;
+  const actual = Math.round(a.desde / a.ancho);
+  // Un gesto rápido, o una cuarta parte de la imagen, basta para pasar.
+  const rapido = Math.abs(dx) > 30 && e.timeStamp - a.cuando < 300;
+  const destino = rapido ? actual - Math.sign(dx) : Math.round((a.desde - dx) / a.ancho - Math.sign(dx) * 0.25);
+  const final = Math.max(0, Math.min(destino, a.fila.childElementCount - 1));
+  a.mando.scrollItemsTo(final * a.ancho);
+  if (a.mando.ytdHorizontalListBehavior) a.mando.ytdHorizontalListBehavior.scrollCount = final;
+}
+
+// Al soltar no cuenta como un clic en la imagen.
+function sinClicAlArrastrar(e) {
+  if (Date.now() - finArrastre > 100 || !dentroDe(e, "ytd-post-multi-image-renderer")) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}
+
+// Sin esto, el navegador arrastraría el enlace de la imagen.
+function sinArrastrarEnlace(e) {
+  if (arrastre) e.preventDefault();
+}
+
 /* ========== Resaltado entero ========== */
 
 // Por si YouTube estrena otro tipo de lista: al señalar un vídeo se mira si alguna caja
@@ -2086,26 +2162,34 @@ function cineAlEntrar() {
 // Se vigila durante todo el vídeo. Lo que cuenta es la calidad elegida, no la que se ve:
 // en "Auto" también puede verse a la máxima un rato, y luego bajar. "Auto" sigue en el
 // menú: si eliges tú algo ahí, vale para ese vídeo.
-const calidad = { video: null, puesta: "", seguidas: 0, cuando: 0, tuya: null };
+const calidad = { video: null, puesta: "", seguidas: 0, cuando: 0, mejoras: 0, tuya: null };
 
 function maximaCalidad() {
   if (!activa("calidad") || !(enVideo() || enShort())) return;
   const video = videoActual();
   const rep = reproductor();
   if (!video || !rep?.setPlaybackQualityRange || rep.getVideoData?.()?.video_id !== video || rep.classList.contains("ad-showing")) return;
-  if (calidad.video !== video) Object.assign(calidad, { video, puesta: "", seguidas: 0, cuando: 0, tuya: null });
+  if (calidad.video !== video) Object.assign(calidad, { video, puesta: "", seguidas: 0, cuando: 0, mejoras: 0, tuya: null });
 
   const datos = Array.from(rep.getAvailableQualityData?.() || []).filter((q) => q.isPlayable);
   const maxima = datos.length ? datos[0].quality : Array.from(rep.getAvailableQualityLevels?.() || [])[0];
   const nivel = calidad.tuya || maxima;
   if (!nivel || nivel === "auto") return;
-  // Con Premium puede haber dos versiones de la misma resolución.
+  // Con Premium hay dos versiones de la misma resolución: la buena es la de bitrate
+  // mejorado. Sin Premium también sale en el menú, pero no se puede reproducir y ya no
+  // está en estos datos.
   const deNivel = datos.filter((q) => q.quality === nivel);
-  const mejor = deNivel.find((q) => /premium/i.test(q.qualityLabel)) || deNivel[0];
+  const mejor = deNivel.find((q) => q.paygatedQualityDetails || /premium/i.test(q.qualityLabel)) || deNivel[0];
   // Si aparece una mejor más tarde (pasa en los estrenos y directos), se cambia a ella.
   const clave = nivel + (mejor?.qualityLabel || "");
   const elegida = rep.getPreferredQuality?.() ?? rep.getPlaybackQuality();
-  if (elegida === nivel && (calidad.tuya || clave === calidad.puesta)) return void (calidad.seguidas = 0);
+  if (elegida === nivel && (calidad.tuya || clave === calidad.puesta)) {
+    calidad.seguidas = 0;
+    // La resolución es la misma en las dos versiones: se comprueba que se ve la buena.
+    const falta = !calidad.tuya && deNivel.length > 1 && mejor.formatId && rep.getPlaybackQualityLabel?.() !== mejor.qualityLabel;
+    if (!falta || calidad.mejoras >= 5 || Date.now() - calidad.cuando < 5000) return;
+    calidad.mejoras++;
+  }
   // Si el reproductor no hace caso, se sigue intentando, pero sin marearlo.
   if (calidad.seguidas >= 5 && Date.now() - calidad.cuando < 5000) return;
   Object.assign(calidad, { puesta: clave, seguidas: calidad.seguidas + 1, cuando: Date.now() });
@@ -3457,11 +3541,20 @@ function pintarDislikes() {
 
 /* ---------- Todos los comentarios ---------- */
 // YouTube los ordena por "Mejores", que esconde una parte. Se pasa a "Más
-// recientes", que los enseña todos. Si eliges tú otro orden, se respeta.
+// recientes", que los enseña todos. En las publicaciones de los canales se quedan
+// en "Mejores". Si eliges tú otro orden, se respeta.
 const ZONA_COMENTARIOS = ':is(ytd-comments, [target-id="engagement-panel-comments-section"])';
 const AVISO_COMENTARIOS = /se ha seleccionado|comentarios destacados|featured comments/i;
+const ORDEN_NUEVO = { elegido: false, clics: 0, ultimo: 0, vistos: 0, seguidas: 0 };
 const orden = { video: null, elegido: false, clics: 0, ultimo: 0, pulsando: false, listo: false, vistos: 0, seguidas: 0 };
 let tareaOrden = null;
+
+// El vídeo, Short o publicación que tiene los comentarios que se ven.
+function duenoComentarios() {
+  if (enVideo() || enShort()) return videoActual();
+  const { pathname, search } = location;
+  return pathname.match(/^\/post\/([^/]+)/)?.[1] || (/\/(community|posts)$/.test(pathname) && new URLSearchParams(search).get("lb")) || null;
+}
 
 function ensenarComentarios(si) {
   orden.listo = si;
@@ -3477,13 +3570,14 @@ function primerComentario() {
 }
 
 function comentariosTodos() {
-  if (!activa("comentarios-todos") || !(enVideo() || enShort())) return;
-  const video = videoActual();
+  if (!activa("comentarios-todos")) return;
+  const video = duenoComentarios();
   if (orden.video !== video) {
     clearInterval(tareaOrden);
-    Object.assign(orden, { video, elegido: false, clics: 0, ultimo: 0, vistos: 0, seguidas: 0 });
-    ensenarComentarios(false);
+    Object.assign(orden, ORDEN_NUEVO, { video });
+    ensenarComentarios(!video); // en una página que no se conoce, nunca se esconden
   }
+  if (!video) return;
   // El aviso "Se ha seleccionado Mejores, por lo que verás los comentarios destacados".
   // En cualquier idioma: un mensaje de YouTube cuando sí hay comentarios.
   const hayHilos = !!document.querySelector(`${ZONA_COMENTARIOS} ytd-comment-thread-renderer`);
@@ -3496,7 +3590,7 @@ function comentariosTodos() {
     clearInterval(tareaOrden);
     tareaOrden = esperar(() => {
       ordenarComentarios();
-      return orden.listo || orden.video !== videoActual();
+      return orden.listo || orden.video !== duenoComentarios();
     }, 200, 30);
   }
   ordenarComentarios();
@@ -3516,15 +3610,21 @@ function ordenarComentarios() {
     if (!orden.listo && lleva > 1500) ensenarComentarios(true); // no se pueden ordenar
     return;
   }
-  if (mejores.getAttribute("aria-selected") === "true") {
+  // En los vídeos, "Más recientes"; en las publicaciones, "Mejores".
+  const enPublicacion = !enVideo() && !enShort();
+  const [quiero, sobra] = enPublicacion ? [mejores, recientes] : [recientes, mejores];
+  if (sobra.getAttribute("aria-selected") === "true") {
     orden.seguidas = 0;
     if (orden.clics >= 5 || Date.now() - orden.ultimo < 2000) return;
     orden.clics++;
     orden.ultimo = Date.now();
     orden.pulsando = true;
-    recientes.click();
+    quiero.click();
     orden.pulsando = false;
-  } else if (!orden.listo) {
+    return;
+  }
+  orden.clics = 0;
+  if (!orden.listo) {
     const cargando = zona.querySelector("ytd-item-section-renderer[continuation-is-reloading]");
     orden.seguidas = cargando ? 0 : orden.seguidas + 1;
     if (orden.seguidas >= 3) ensenarComentarios(true);
@@ -3924,6 +4024,11 @@ escuchar(document, "click", alPulsar);
 escuchar(document, "click", alAbrirMas);
 escuchar(document, "mouseover focusin click", alSenalarMas);
 escuchar(document, "mouseover", brilloEntero);
+escuchar(document, "pointerdown", empezarArrastre);
+escuchar(document, "pointermove", seguirArrastre);
+escuchar(document, "pointerup pointercancel", soltarArrastre);
+escuchar(document, "click", sinClicAlArrastrar);
+escuchar(document, "dragstart", sinArrastrarEnlace);
 escuchar(document, "click auxclick", alPulsarFlecha);
 escuchar(document, "mousemove mouseover", circuloFlecha);
 escuchar(document, "click", alTocarMenu);
