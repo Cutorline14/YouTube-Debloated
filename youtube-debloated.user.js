@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.3
+// @version      1.5.4
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -39,6 +39,7 @@ const OPCIONES = [
   { grupo: "General", id: "nombre-canal", texto: "Pulsar el nombre del canal lleva al canal", en: "Clicking the channel name opens the channel", activo: true },
   { grupo: "General", id: "canal-videos", texto: "Abrir los canales en Vídeos", en: "Open channels on the Videos tab", activo: true },
   { grupo: "General", id: "banner", texto: "Mantener siempre visible el banner del canal", en: "Always show the channel banner", activo: true },
+  { grupo: "General", id: "posts-centrados", texto: "Publicaciones de los canales en el centro", en: "Channel posts in the center", activo: true },
   { grupo: "General", id: "promos", texto: "Ocultar promociones, encuestas y Premium", en: "Hide promotions, surveys and Premium offers", activo: true },
   { grupo: "General", id: "anuncios", texto: "Ocultar anuncios en portada y búsquedas", en: "Hide ads on the home page and in search", activo: true },
   { grupo: "General", id: "cookies", texto: "Rechazar siempre las cookies, sin que salga el aviso", en: "Always reject cookies, without showing the notice", activo: true },
@@ -336,6 +337,9 @@ html[data-yl~="anuncios"] :is(
 
 .yl-vistas:not(:empty) { display: inline-flex; align-items: center; gap: 2px; margin-inline-end: 8px; }
 .yl-vistas svg { width: 12px; height: 12px; }
+
+/* Las publicaciones de un canal, en el centro y no pegadas a la izquierda */
+html[data-yl~="posts-centrados"] ytd-browse[page-subtype="channels"] ytd-section-list-renderer > #contents > ytd-backstage-items { margin-inline: auto !important; }
 
 /* Aviso de cookies. Solo se deja ver si no se ha podido rechazar */
 html[data-yl~="cookies"]:not(.yl-cookies-a-mano) ytd-consent-bump-v2-lightbox { display: none !important; }
