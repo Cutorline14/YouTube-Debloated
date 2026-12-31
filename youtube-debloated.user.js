@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.0
+// @version      1.5.1
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -140,7 +140,7 @@ const INGLES = {
   "Doblaje normal": "Normal dub", "Doblaje por IA": "AI dub",
   "Traducido automáticamente": "Auto-translated", "Traducidos automáticamente": "Auto-translated",
   "Reproducción automática": "Autoplay", "Subtítulos": "Subtitles", "Modo cine": "Theater mode", "Luz ambiental": "Ambient light",
-  "segundo": "second", "segundos": "seconds", "Traducir": "Translate", "Ver original": "See original"
+  "segundo": "second", "segundos": "seconds", "Ver original": "See original"
 };
 for (const o of OPCIONES) INGLES[o.texto] = o.en;
 
@@ -155,6 +155,8 @@ function idiomaBase(codigo) {
   return { nb: "no", he: "iw" }[base] || base;
 }
 
+const nombradores = new Map(); // los usa nombreEn
+
 // Tu idioma es el que YouTube te haya puesto: lo decide Google con tu cuenta, tu
 // navegador y tu país. El script no da por hecho ninguno.
 const REGION_YOUTUBE = document.documentElement.lang || navigator.language || "en";
@@ -164,6 +166,10 @@ const TU_IDIOMA = idiomaBase(REGION_YOUTUBE);
 // para traducir los comentarios. Sin elegir nada, son el mismo.
 const IDIOMA_VIDEO = GM_getValue("idiomaVideo", "") || TU_IDIOMA;
 const IDIOMA_COMENTARIOS = GM_getValue("idiomaComentarios", "") || TU_IDIOMA;
+
+// "Traducir al español", como lo dice YouTube en sus comentarios.
+const TRADUCIR = "Traducir al " + nombreEn("es", "language", IDIOMA_COMENTARIOS).toLowerCase();
+INGLES[TRADUCIR] = "Translate to " + nombreEn("en", "language", IDIOMA_COMENTARIOS);
 
 // El idioma del panel va aparte: inglés, hasta que elijas otro.
 let idiomaAjustes = GM_getValue("idiomaAjustes", "en");
@@ -204,7 +210,6 @@ function aprenderMenu() {
 }
 
 // Nombre de un idioma o de un país, escrito en otro idioma.
-const nombradores = new Map();
 function nombreEn(idioma, tipo, codigo) {
   const clave = idioma + tipo;
   try {
@@ -554,7 +559,7 @@ html[data-yl~="comentarios-idioma"] .translate-button.yl-otro-idioma,
 .translate-button:is([hidden], :not(.yl-otro-idioma)) + .yl-traducir,
 html:not([data-yl~="comentarios-idioma"]) :is(.yl-traducir, .yl-comentario),
 html[data-yl~="comentarios-idioma"] #content-text:has(> .yl-comentario) > :not(.yl-comentario) { display: none !important; }
-.yl-traducir { display: block; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--yl-gris); font: 500 14px/20px Roboto, Arial, sans-serif; cursor: pointer; }
+.yl-traducir { display: block; width: fit-content; margin: 4px 0 0; text-align: start; align-self: flex-start; padding: 0; border: 0; background: none; color: var(--yl-gris); font: 500 14px/20px Roboto, Arial, sans-serif; cursor: pointer; }
 .yl-traducir:hover { color: var(--yl-texto); }
 .yl-comentario { white-space: pre-wrap; }
 ytd-text-inline-expander:not([is-expanded]) > .yl-traducir-descripcion, .yl-traducir[hidden] { display: none; }
@@ -1364,7 +1369,7 @@ function ponerBotonDescripcion() {
     });
     final.after(boton);
   }
-  const texto = enYouTube(traducida.texto ? "Ver original" : "Traducir");
+  const texto = enYouTube(traducida.texto ? "Ver original" : TRADUCIR);
   if (boton.textContent !== texto) boton.textContent = texto;
   const sobra = !activa("descripcion-traducir") || !real(caja).text?.content || (!traducida.texto && idiomaOriginal() === IDIOMA_COMENTARIOS);
   if (boton.hidden !== sobra) boton.hidden = sobra;
@@ -3323,7 +3328,7 @@ async function traducirComentario(boton, contenido) {
   const puesta = contenido.querySelector(".yl-comentario");
   if (puesta) {
     puesta.remove();
-    boton.textContent = enYouTube("Traducir");
+    boton.textContent = enYouTube(TRADUCIR);
     return;
   }
   const original = textoComentario(contenido);
@@ -3341,6 +3346,8 @@ async function traducirComentario(boton, contenido) {
   }
 }
 
+let valeElDeYouTube = false;
+
 function cuidarTraducir() {
   if (!activa("comentarios-idioma")) return;
   const miIdioma = nombreIdioma(IDIOMA_COMENTARIOS.split("-")[0]).toLowerCase();
@@ -3353,13 +3360,18 @@ function cuidarTraducir() {
     let boton = suyo.nextElementSibling?.matches(".yl-traducir") ? suyo.nextElementSibling : null;
     if (puesta && puesta.dataset.ylDe !== textoComentario(contenido)) {
       puesta.remove();
-      if (boton) boton.textContent = enYouTube("Traducir");
+      if (boton) boton.textContent = enYouTube(TRADUCIR);
     }
     if (suyo.hidden || !nombre) continue;
-    const distinto = !nombre.includes(miIdioma);
+    // Al pulsarlo, YouTube cambia su botón por "Ver original": se deja como estuviera.
+    const estado = suyo.getAttribute("state");
+    if (estado && estado !== "untoggled") continue;
+    // El idioma de tu cuenta es uno: si el suyo ya sirve en un comentario, sirve en todos.
+    if (nombre.includes(miIdioma)) valeElDeYouTube = true;
+    const distinto = !valeElDeYouTube;
     if (suyo.classList.contains("yl-otro-idioma") !== distinto) suyo.classList.toggle("yl-otro-idioma", distinto);
     if (!distinto || boton) continue;
-    boton = crear("button", "yl-traducir", enYouTube("Traducir"));
+    boton = crear("button", "yl-traducir", enYouTube(TRADUCIR));
     boton.addEventListener("click", (e) => {
       e.stopPropagation();
       traducirComentario(e.currentTarget, contenido);
