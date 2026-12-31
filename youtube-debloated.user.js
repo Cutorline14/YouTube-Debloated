@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.4.0
+// @version      1.5.0
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -84,6 +84,7 @@ const OPCIONES = [
   { grupo: "Reproductor", id: "subs-derecho", texto: "Subtítulos en el clic derecho", en: "Subtitles in the right-click menu", activo: true },
   { grupo: "Reproductor", id: "cine-derecho", texto: "Modo cine en el clic derecho", en: "Theater mode in the right-click menu", activo: true },
   { grupo: "Reproductor", id: "luz-derecho", texto: "Ajustes de luz ambiental en el clic derecho", en: "Ambient light settings in the right-click menu", activo: true },
+  { grupo: "Reproductor", id: "notas-derecho", texto: "Anotaciones en el clic derecho", en: "Annotations in the right-click menu", activo: true },
   { grupo: "Reproductor", id: "autoplay", texto: "Desactivar reproducción automática", en: "Turn off autoplay", activo: true, improve: ["up-next-autoplay=*"] },
   { grupo: "Reproductor", id: "ambiente", texto: "Quitar el resplandor alrededor del vídeo", en: "Remove the glow around the video", activo: true, improve: ["ambient-lighting=*"] },
   { grupo: "Página del vídeo", id: "clasica", texto: "Descripción debajo del vídeo y sin barra derecha", en: "Description below the video and no right rail", activo: true },
@@ -105,6 +106,7 @@ const OPCIONES = [
   { grupo: "Página del vídeo", id: "comentarios", texto: "Ocultar comentarios", en: "Hide comments", activo: false, improve: ["comments"] },
   { grupo: "Página del vídeo", id: "comentarios-todos", texto: "Comentarios: siempre todos, no solo los destacados", en: "Comments: always all of them, not just the top ones", activo: true },
   { grupo: "Página del vídeo", id: "comentarios-idioma", texto: "Comentarios: traducirlos al idioma elegido arriba", en: "Comments: translate them into the language chosen above", activo: true },
+  { grupo: "Página del vídeo", id: "descripcion-traducir", texto: "Descripción: botón para traducirla a ese mismo idioma", en: "Description: button to translate it into that same language", activo: true },
   { grupo: "Página del vídeo", id: "chat-completo", texto: "Chat en directo: siempre todos los mensajes", en: "Live chat: always all messages", activo: true },
   { grupo: "Página del vídeo", id: "chat", texto: "Ocultar chat en directo", en: "Hide live chat", activo: false, improve: ["livechat"] }
 ];
@@ -125,7 +127,7 @@ const INGLES = {
   "General": "General", "Portada y listas": "Home page and lists", "Menús y cabecera": "Menus and header",
   "Reproductor": "Player", "Página del vídeo": "Video page",
   "Abrir opciones": "Open settings", "Idioma": "Language", "Activar el script": "Enable the script", "Traduciendo...": "Translating...",
-  "Subtítulos y audio en": "Subtitles and audio in", "Traducir comentarios al": "Translate comments into", "El de YouTube": "Same as YouTube",
+  "Subtítulos y audio en": "Subtitles and audio in", "Traducir comentarios y descripción al": "Translate comments and description into", "El de YouTube": "Same as YouTube",
   "No se ha podido traducir": "Could not translate",
   "Ubicación de YouTube": "YouTube location", "Automática": "Automatic",
   "Ya lo hace Improve YouTube": "Already done by Improve YouTube",
@@ -242,6 +244,7 @@ const TRAZOS = {
   tu: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6M6.5 18.5c1-2.5 3-3.5 5.5-3.5s4.5 1 5.5 3.5",
   volver: "M20 12H4.5M11 5l-7 7 7 7",
   vistas: "M6 4.5v15L19 12z",
+  anotaciones: "M9.5 7H4v5.5h5.5zM9.5 12.5c0 2.5-1 4-3 4.5M20 7h-5.5v5.5H20zM20 12.5c0 2.5-1 4-3 4.5",
   cerrar: "M5.5 5.5l13 13M18.5 5.5l-13 13",
   listas: "M3 6h18M3 11h18M3 16h8.5M16 14v7l5.2-3.5z",
   masTarde: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5.5l3.5 2",
@@ -554,6 +557,8 @@ html[data-yl~="comentarios-idioma"] #content-text:has(> .yl-comentario) > :not(.
 .yl-traducir { display: block; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--yl-gris); font: 500 14px/20px Roboto, Arial, sans-serif; cursor: pointer; }
 .yl-traducir:hover { color: var(--yl-texto); }
 .yl-comentario { white-space: pre-wrap; }
+ytd-text-inline-expander:not([is-expanded]) > .yl-traducir-descripcion, .yl-traducir[hidden] { display: none; }
+.yl-traducir-descripcion { position: relative; z-index: 1; margin: 12px 0 4px; }
 /* No se ven hasta que están todos: así no salen primero unos y luego otros */
 html[data-yl~="comentarios-todos"]:not(.yl-comentarios-listos) :is(ytd-comments, [target-id="engagement-panel-comments-section"]) ytd-item-section-renderer > #contents { visibility: hidden !important; }
 html[data-yl~="clasica"] #fixed-side-menu,
@@ -1258,15 +1263,111 @@ async function buscarDescripcion(video) {
 }
 
 function ponerDescripcion() {
-  if (!activa("titulos-originales") || !enVideo() || TU_IDIOMA === SIN_TRADUCIR) return;
   const video = videoActual();
-  if (document.querySelector("ytd-watch-flexy")?.getAttribute("video-id") !== video) return;
-  if (descripcion.video !== video) return void buscarDescripcion(video);
-  if (!descripcion.original) return;
-  for (const el of document.querySelectorAll("ytd-watch-flexy ytd-text-inline-expander")) {
-    const caja = real(el);
-    if (caja.text?.content && caja.text.content !== descripcion.original.content) caja.text = paraYouTube(descripcion.original);
+  if (!enVideo() || document.querySelector("ytd-watch-flexy")?.getAttribute("video-id") !== video) return;
+  if (traducida.video !== video) Object.assign(traducida, { video, base: null, texto: null });
+  if (activa("titulos-originales") && TU_IDIOMA !== SIN_TRADUCIR && descripcion.video !== video) return void buscarDescripcion(video);
+  const original = descripcion.video === video && descripcion.original;
+  const debe = traducida.texto || original || traducida.base;
+  if (debe) {
+    for (const el of document.querySelectorAll("ytd-watch-flexy ytd-text-inline-expander")) {
+      const caja = real(el);
+      if (caja.text?.content && caja.text.content !== debe.content) caja.text = paraYouTube(debe);
+    }
   }
+  ponerBotonDescripcion();
+}
+
+/* --- Traducirla --- */
+const traducida = { video: null, base: null, texto: null };
+
+// Los enlaces, hashtags y minutos no se traducen: se traduce lo que hay entre ellos y se
+// vuelven a colocar en su nuevo sitio, para que sigan funcionando.
+async function traducirDescripcion(base) {
+  const { content } = base;
+  const fijos = [...(base.commandRuns || []), ...(base.decorationRuns || []).map((x) => x.textDecorator?.highlightTextDecorator)]
+    .filter((x) => x?.length > 0).map((x) => [x.startIndex || 0, (x.startIndex || 0) + x.length]).sort((a, b) => a[0] - b[0]);
+  const partes = []; // trozos seguidos: { desde, hasta, fijo }
+  let fin = 0;
+  for (const [desde, hasta] of fijos) {
+    if (desde > fin) partes.push({ desde: fin, hasta: desde });
+    if (hasta > fin) partes.push({ desde: Math.max(desde, fin), hasta, fijo: true });
+    fin = Math.max(fin, hasta);
+  }
+  if (fin < content.length) partes.push({ desde: fin, hasta: content.length });
+
+  const lineas = [];
+  for (const x of partes) {
+    x.texto = content.slice(x.desde, x.hasta);
+    if (x.fijo) continue;
+    x.lineas = x.texto.split("\n");
+    x.primera = lineas.length;
+    lineas.push(...x.lineas);
+  }
+  const hechas = await traducirLineas(lineas);
+  let texto = "";
+  for (const x of partes) {
+    x.nuevo = texto.length;
+    texto += x.fijo ? x.texto : hechas.slice(x.primera, x.primera + x.lineas.length).join("\n");
+    x.nuevoFin = texto.length;
+  }
+  const mover = (i) => {
+    const x = partes.find((y) => i < y.hasta) || partes.at(-1);
+    if (x.fijo) return x.nuevo + i - x.desde;
+    return i <= x.desde ? x.nuevo : x.nuevoFin;
+  };
+  const copia = JSON.parse(JSON.stringify(base));
+  const recolocar = (x) => {
+    if (!x || typeof x !== "object") return;
+    if (typeof x.length === "number" && !Array.isArray(x)) {
+      const inicio = x.startIndex || 0;
+      const final = inicio + x.length;
+      x.startIndex = mover(inicio);
+      x.length = x.length && (final >= content.length ? texto.length : mover(final)) - x.startIndex;
+    }
+    for (const clave of ["textDecorator", "highlightTextDecorator"]) recolocar(x[clave]);
+  };
+  for (const lista of ["commandRuns", "styleRuns", "attachmentRuns", "decorationRuns"]) (copia[lista] || []).forEach(recolocar);
+  copia.content = texto;
+  return copia;
+}
+
+async function alTraducirDescripcion(boton, caja) {
+  const video = videoActual();
+  if (traducida.texto) {
+    traducida.texto = null;
+    return ponerDescripcion();
+  }
+  boton.disabled = true;
+  try {
+    const base = JSON.parse(JSON.stringify(real(caja).text));
+    const texto = await traducirDescripcion(base);
+    if (traducida.video === video && videoActual() === video) Object.assign(traducida, { base, texto });
+  } catch { /* sin conexión: se puede volver a pulsar */
+  } finally {
+    boton.disabled = false;
+  }
+  ponerDescripcion();
+}
+
+// Al final del texto y antes de los capítulos. Si ya está en tu idioma, no sale.
+function ponerBotonDescripcion() {
+  const caja = document.querySelector("ytd-watch-metadata ytd-text-inline-expander");
+  const final = caja?.querySelector(":scope > #expanded");
+  if (!final) return;
+  let boton = caja.querySelector(":scope > .yl-traducir-descripcion");
+  if (!boton) {
+    boton = crear("button", "yl-traducir yl-traducir-descripcion");
+    boton.addEventListener("click", (e) => {
+      e.stopPropagation();
+      alTraducirDescripcion(boton, caja);
+    });
+    final.after(boton);
+  }
+  const texto = enYouTube(traducida.texto ? "Ver original" : "Traducir");
+  if (boton.textContent !== texto) boton.textContent = texto;
+  const sobra = !activa("descripcion-traducir") || !real(caja).text?.content || (!traducida.texto && idiomaOriginal() === IDIOMA_COMENTARIOS);
+  if (boton.hidden !== sobra) boton.hidden = sobra;
 }
 
 const TITULOS = ".ytLockupMetadataViewModelTitle, a#video-title, a #video-title, #video-title-link, shorts-lockup-view-model h3 a, .ytp-title-link";
@@ -1975,15 +2076,23 @@ function filasPrincipales(panel) {
   return { subtitulos: subs ? filas[audio] : null, temporizador: !TEXTOS_CONOCIDOS && sobra === 1 ? filas[audio + subs] : null };
 }
 
+// El interruptor de Anotaciones: por su icono, por su nombre o, si hay cuatro, el último.
+function filaAnotaciones() {
+  const filas = [...document.querySelectorAll("#movie_player .ytp-settings-menu .ytp-menuitem[aria-checked]:not([role='menuitemradio'], [aria-haspopup='true'])")];
+  return filas.find((x) => x.querySelector("path")?.getAttribute("d")?.startsWith("M9.65 6.00L9.5 6H2.5")) ||
+    filas.find((x) => /^(anotaciones|annotations)/i.test(x.textContent.trim())) || (!TEXTOS_CONOCIDOS && filas.length > 3 ? filas.at(-1) : null);
+}
+
 function limpiarEngranaje(panel) {
   let quitadas = 0;
   const { temporizador } = filasPrincipales(panel);
+  const anotaciones = filaAnotaciones();
   for (const opcion of panel.querySelectorAll(".ytp-menuitem")) {
     const texto = opcion.textContent.trim();
     const luz = ILUMINACION.test(texto);
     // En otros idiomas: todos los interruptores y la fila del temporizador.
     const interruptor = !TEXTOS_CONOCIDOS && opcion.hasAttribute("aria-checked") && opcion.getAttribute("aria-haspopup") !== "true";
-    const fuera = luz || interruptor || opcion === temporizador || FUERA_ENGRANAJE.test(texto) || opcion.classList.contains("ytp-drc-menu-item");
+    const fuera = opcion === anotaciones ? activa("notas-derecho") : luz || interruptor || opcion === temporizador || FUERA_ENGRANAJE.test(texto) || opcion.classList.contains("ytp-drc-menu-item");
     opcion.classList.toggle("yl-fuera", fuera);
     if (fuera) quitadas++;
     // YouTube recuerda este ajuste: basta con apagarlo una vez.
@@ -2669,6 +2778,11 @@ function completarMenu(menu) {
   }
   const luz = activa("luz-derecho") && document.querySelector("#movie_player .ytp-ambientlight-settings-button");
   if (luz) nuevas.push(opcionMenu(enYouTube("Luz ambiental"), "luz", null, () => luz.click()));
+  const notas = activa("notas-derecho") && filaAnotaciones();
+  if (notas) {
+    const nombre = notas.querySelector(".ytp-menuitem-label").textContent.trim(); // ya viene en tu idioma
+    nuevas.push(opcionMenu(nombre, "anotaciones", notas.getAttribute("aria-checked") === "true", () => filaAnotaciones()?.click()));
+  }
   if (!nuevas.length) return;
   // Primero Bucle, después Copiar URL del vídeo y luego todo lo demás.
   const buscar = (patron) => [...lista.children].find((x) => patron.test(x.textContent.trim()));
@@ -2685,8 +2799,18 @@ function completarMenu(menu) {
   if (sobra > 0) menu.style.top = Math.max(8, parseFloat(menu.style.top) - sobra) + "px";
 }
 
+// YouTube no crea las filas del engranaje hasta abrirlo. Se abre y se cierra en el
+// mismo instante, así que no llega a verse.
+function prepararEngranaje() {
+  if (!activa("notas-derecho") || document.querySelector("#movie_player .ytp-settings-menu .ytp-menuitem")) return;
+  const boton = document.querySelector("#movie_player .ytp-settings-button");
+  boton?.click();
+  boton?.click();
+}
+
 function alMenuDerecho(e) {
   if (!dentroDe(e, "#movie_player")) return;
+  prepararEngranaje();
   for (const menu of document.querySelectorAll(".ytp-contextmenu")) {
     menu.classList.remove("yl-alto");
     menu.querySelectorAll(".yl-opcion").forEach((x) => x.remove());
@@ -3173,6 +3297,28 @@ function textoComentario(contenido) {
   return texto;
 }
 
+// Traduce una lista de textos al idioma elegido, respetando los vacíos y los espacios.
+async function traducirLineas(textos) {
+  const lineas = [...textos];
+  // De pocas en pocas, para que la petición no sea demasiado larga.
+  for (let i = 0; i < lineas.length;) {
+    const tanda = [];
+    let letras = 0;
+    while (i < lineas.length && (!tanda.length || (tanda.length < 30 && letras + lineas[i].length < 1500))) {
+      letras += lineas[i].length;
+      tanda.push(i++);
+    }
+    const conTexto = tanda.filter((n) => /\p{L}/u.test(lineas[n]));
+    if (!conTexto.length) continue;
+    const hechas = await traducirFrases(conTexto.map((n) => lineas[n].trim()), "auto", IDIOMA_COMENTARIOS);
+    conTexto.forEach((n, k) => {
+      const hecha = [hechas[k]].flat()[0];
+      if (hecha) lineas[n] = lineas[n].match(/^\s*/)[0] + hecha + lineas[n].match(/\s*$/)[0];
+    });
+  }
+  return lineas;
+}
+
 async function traducirComentario(boton, contenido) {
   const puesta = contenido.querySelector(".yl-comentario");
   if (puesta) {
@@ -3181,22 +3327,9 @@ async function traducirComentario(boton, contenido) {
     return;
   }
   const original = textoComentario(contenido);
-  const lineas = original.split("\n");
   boton.disabled = true;
   try {
-    // De pocas en pocas, para que la petición no sea demasiado larga.
-    for (let i = 0; i < lineas.length;) {
-      const tanda = [];
-      let letras = 0;
-      while (i < lineas.length && (!tanda.length || (tanda.length < 30 && letras + lineas[i].length < 1500))) {
-        letras += lineas[i].length;
-        tanda.push(i++);
-      }
-      const conTexto = tanda.filter((n) => lineas[n].trim());
-      if (!conTexto.length) continue;
-      const hechas = await traducirFrases(conTexto.map((n) => lineas[n]), "auto", IDIOMA_COMENTARIOS);
-      conTexto.forEach((n, k) => { lineas[n] = String([hechas[k]].flat()[0] ?? lineas[n]); });
-    }
+    const lineas = await traducirLineas(original.split("\n"));
     if (textoComentario(contenido) !== original) return; // ya es otro comentario
     const caja = crear("span", "yl-comentario", lineas.join("\n"));
     caja.dataset.ylDe = original;
@@ -3429,7 +3562,7 @@ function abrirPanel() {
     return seccion;
   };
 
-  lista.append(filaIdioma(), filaUbicacion(), filaOtroIdioma("Subtítulos y audio en", "idiomaVideo"), filaOtroIdioma("Traducir comentarios al", "idiomaComentarios"), fila("encendida", enPanel("Activar el script"), "yl-principal"));
+  lista.append(filaIdioma(), filaUbicacion(), filaOtroIdioma("Subtítulos y audio en", "idiomaVideo"), filaOtroIdioma("Traducir comentarios y descripción al", "idiomaComentarios"), fila("encendida", enPanel("Activar el script"), "yl-principal"));
   const cedidas = OPCIONES.filter(loHaceImprove);
   const bloques = {};
   for (const o of OPCIONES) {
