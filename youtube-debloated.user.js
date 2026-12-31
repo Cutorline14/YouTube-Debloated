@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.8
+// @version      1.5.9
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -1423,6 +1423,27 @@ async function alTraducirDescripcion(boton, caja) {
   ponerDescripcion();
 }
 
+// Si la descripción ya está en el idioma elegido. Google lo dice al traducir un trozo; si
+// no lo reconoce pero lo devuelve igual, tampoco hay nada que traducir.
+const idiomaTexto = { contenido: null, esMio: true };
+
+async function mirarIdiomaTexto(contenido) {
+  Object.assign(idiomaTexto, { contenido, esMio: true });
+  // Sin enlaces, hashtags ni menciones, que no son de ningún idioma.
+  const muestra = contenido.replace(/https?:\/\/\S+|[#@]\S+/g, " ").replace(/\s+/g, " ").trim().slice(0, 400);
+  if (!/\p{L}{2}/u.test(muestra)) return; // nada que traducir
+  let esMio;
+  try {
+    const [traducido, idioma] = [(await traducirFrases([muestra], "auto", IDIOMA_COMENTARIOS))[0]].flat();
+    esMio = idiomaBase(idioma || "") === IDIOMA_COMENTARIOS || traducido.trim() === muestra;
+  } catch {
+    esMio = idiomaOriginal() === IDIOMA_COMENTARIOS; // sin conexión: por el idioma en que hablan
+  }
+  if (idiomaTexto.contenido !== contenido) return; // ya es otro vídeo
+  idiomaTexto.esMio = esMio;
+  ponerBotonDescripcion();
+}
+
 // Al final del texto y antes de los capítulos. Si ya está en tu idioma, no sale.
 function ponerBotonDescripcion() {
   const caja = document.querySelector("ytd-watch-metadata ytd-text-inline-expander");
@@ -1439,7 +1460,10 @@ function ponerBotonDescripcion() {
   }
   const texto = enYouTube(traducida.texto ? "Ver original" : TRADUCIR);
   if (boton.textContent !== texto) boton.textContent = texto;
-  const sobra = !activa("descripcion-traducir") || !real(caja).text?.content || (!traducida.texto && idiomaOriginal() === IDIOMA_COMENTARIOS);
+  const contenido = real(caja).text?.content;
+  const buscable = activa("descripcion-traducir") && contenido && !traducida.texto && !document.documentElement.classList.contains("yl-descripcion-espera");
+  if (buscable && idiomaTexto.contenido !== contenido) mirarIdiomaTexto(contenido);
+  const sobra = !activa("descripcion-traducir") || !contenido || (!traducida.texto && idiomaTexto.esMio);
   if (boton.hidden !== sobra) boton.hidden = sobra;
 }
 
