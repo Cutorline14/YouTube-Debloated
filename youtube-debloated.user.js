@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.21
+// @version      1.5.22
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -47,7 +47,7 @@ const OPCIONES = [
   { grupo: "General", id: "anuncios", texto: "Ocultar anuncios en portada y búsquedas", en: "Hide ads on the home page and in search", activo: true },
   { grupo: "General", id: "cookies", texto: "Rechazar siempre las cookies, sin que salga el aviso", en: "Always reject cookies, without showing the notice", activo: true },
   { grupo: "General", id: "oscuro-directo", texto: "Modo oscuro desde el principio, sin pantalla blanca", en: "Dark mode from the start, no white screen", activo: true },
-  { grupo: "General", id: "esqueletos", texto: "Pantalla de carga sencilla y con las medidas reales", en: "Simple loading screen that matches the real layout", activo: true },
+  { grupo: "General", id: "esqueletos", texto: "Pantalla de carga sencilla hasta que esté todo, y que salga a la vez", en: "Simple loading screen until everything is ready, then show it all at once", activo: true },
   { grupo: "General", id: "titulos-originales", texto: "Títulos y descripciones siempre en su idioma original", en: "Titles and descriptions always in their original language", activo: true },
   { grupo: "General", id: "acerca-resultados", texto: "Quitar «Acerca de estos resultados» de las búsquedas", en: "Remove “About these results” from searches", activo: true },
   { grupo: "Portada y listas", id: "hover-blanco", texto: "Resaltar los vídeos en blanco suave, sin color", en: "Highlight videos in soft white, without color", activo: true },
@@ -297,22 +297,17 @@ html[dark] { --yl-texto: #f1f1f1; --yl-gris: #aaa; --yl-hover: rgba(255, 255, 25
 html[data-yl~="oscuro-directo"][dark] { background-color: #0f0f0f; }
 html[data-yl~="oscuro-directo"][dark] .masthead-skeleton-icon { background-color: #292929 !important; }
 
-/* ---------- Pantallas de carga ---------- */
-/* Solo bloques lisos, en el sitio y con el tamaño de lo que sale después */
-html[data-yl~="esqueletos"] .skeleton-light-border-bottom { border: 0 !important; }
-
-/* Cabecera: los círculos, justo donde van la campana y tu foto */
-html[data-yl~="esqueletos"] .masthead-skeleton-icon:first-child { transform: translateX(-6px); }
-html[data-yl~="esqueletos"] .masthead-skeleton-icon:nth-child(2) { transform: translateX(4px); }
-html[data-yl~="esqueletos"][data-yl~="campana"] .masthead-skeleton-icon:first-child { visibility: hidden; }
-/* Logo, tres barras e iconos de la izquierda salen a la vez, al final. Hasta entonces,
-   sus huecos en gris */
-html.yl-cabecera-espera ytd-masthead :is(#menu-icon, #masthead-logo, #guide-button, ytd-topbar-logo-renderer) { opacity: 0 !important; }
-html.yl-cabecera-espera ytd-masthead::before,
-html.yl-cabecera-espera ytd-masthead::after { content: ""; position: absolute; z-index: 1; top: 16px; left: 24px; width: 24px; height: 24px; border-radius: 12px; background: var(--yl-hueco); pointer-events: none; }
-html.yl-cabecera-espera ytd-masthead::after { top: 18px; left: 72px; width: 94px; height: 20px; }
-html.yl-llega ytd-masthead :is(#guide-button, ytd-topbar-logo-renderer),
-html.yl-llega ytd-mini-guide-renderer { animation: yl-aparecer .25s linear; }
+/* ---------- Pantalla de carga ---------- */
+/* Tapa la página entera con bloques lisos hasta que está todo, y entonces se quita */
+#yl-carga { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: #fff; opacity: 1; transition: opacity .2s linear; }
+html[dark] #yl-carga { background: #0f0f0f; }
+#yl-carga.yl-lista { opacity: 0; pointer-events: none; }
+#yl-carga i { position: absolute; background: var(--yl-hueco); }
+/* La página lleva barra de desplazamiento: si falta mientras carga, luego se mueve todo */
+html:has(> #yl-carga) body { overflow-y: scroll !important; }
+/* Tu logo, guardado de la última vez, hasta que YouTube dibuja el suyo */
+html.yl-logo ytd-masthead ytd-topbar-logo-renderer ytd-logo:not(:has(svg)) { position: relative; }
+html.yl-logo ytd-masthead ytd-topbar-logo-renderer ytd-logo:not(:has(svg))::before { content: ""; position: absolute; inset: var(--yl-logo-sitio); width: var(--yl-logo-ancho); height: var(--yl-logo-alto); background: var(--yl-logo) 0 0 / 100% 100% no-repeat; }
 /* Los botones de arriba, mientras YouTube trae sus dibujos */
 html[data-yl~="esqueletos"] ytd-masthead :is(#guide-button yt-icon, .ytSearchboxComponentSearchButton, ytd-notification-topbar-button-renderer yt-icon):not(:has(svg)) { position: relative; }
 html[data-yl~="esqueletos"] ytd-masthead :is(#guide-button yt-icon, .ytSearchboxComponentSearchButton, ytd-notification-topbar-button-renderer yt-icon):not(:has(svg))::before {
@@ -321,85 +316,20 @@ html[data-yl~="esqueletos"] ytd-masthead :is(#guide-button yt-icon, .ytSearchbox
 ytd-masthead #guide-button { --yl-icono: ${mascara("menu")}; }
 ytd-masthead .ytSearchboxComponentSearchButton { --yl-icono: ${mascara("lupa")}; }
 ytd-masthead ytd-notification-topbar-button-renderer { --yl-icono: ${mascara("campana")}; }
-/* La barra de la izquierda: círculos grises a la vez que el resto del esqueleto, nunca
-   antes, y los iconos de verdad al final, cuando la página ya tiene contenido */
-html.yl-barra-espera ytd-mini-guide-renderer { opacity: 0 !important; }
-html.yl-barra-espera:not(.yl-en-portada) body:has(ytd-masthead)::before,
-html.yl-barra-espera.yl-en-portada body:has(#home-page-skeleton .rich-thumbnail, ytd-page-manager)::before {
-  content: ""; position: fixed; z-index: 2017; top: 76px; left: 24px; width: 24px; height: 108px; pointer-events: none;
-  background: radial-gradient(circle, var(--yl-hueco) 11.5px, transparent 12px) 0 0 / 24px 42px repeat-y;
-  background-size: 24px 42px; background-position: 0 -9px; animation: yl-aparecer .2s linear;
-}
-
-/* Portada: tantas columnas como tuvo la última vez */
-html.yl-columnas[data-yl~="esqueletos"] #home-container-media { grid-template-columns: repeat(var(--yl-columnas), 1fr) !important; }
-html[data-yl~="esqueletos"] #home-page-skeleton .rich-grid-media-skeleton { max-width: none !important; }
-html[data-yl~="esqueletos"] #home-page-skeleton .rich-thumbnail { border-radius: 12px !important; }
-html[data-yl~="esqueletos"] #home-page-skeleton .rich-thumbnail::before { background: none !important; }
-html[data-yl~="esqueletos"] #home-page-skeleton .video-details { padding-bottom: 32px !important; }
-html[data-yl~="esqueletos"] #home-page-skeleton .details { height: 76px; }
-html[data-yl~="esqueletos"] #home-page-skeleton .channel-avatar { margin-right: 8px !important; }
-html[data-yl~="esqueletos"] #home-page-skeleton .text-shell { height: 14px !important; margin: 0 0 12px !important; border-radius: 7px !important; }
-html[data-yl~="esqueletos"] #home-page-skeleton .rich-video-title { margin-top: 16px !important; }
-
 /* Tarjetas grises al navegar: los canales no llevan foto en cada vídeo */
 html[data-yl~="esqueletos"] ytd-browse[page-subtype="channels"] :is(.ytdGhostGridRendererChannelAvatar, ytd-ghost-grid-renderer .channel-avatar) { display: none !important; }
 html[data-yl~="esqueletos"] .ytdGhostGridRendererGhostCard { margin-bottom: 32px !important; }
+/* Al bajar: tarjetas del tamaño de los vídeos, también en una fila a medias, y sin la rueda */
+html[data-yl~="esqueletos"] ytd-rich-grid-renderer > #contents > ytd-continuation-item-renderer { flex: 0 0 100% !important; width: 100% !important; min-width: 0; max-width: none !important; margin-top: var(--yl-subir, 0) !important; margin-inline: 0 !important; padding-inline: 0 !important; pointer-events: none; }
+html[data-yl~="esqueletos"] ytd-rich-grid-renderer > #contents > ytd-continuation-item-renderer:is([data-yl-puestos="1"], [data-yl-puestos="2"], [data-yl-puestos="3"], [data-yl-puestos="4"], [data-yl-puestos="5"]) :is(.ytdGhostGridRendererGhostCard, .ghost-card):nth-child(1),
+html[data-yl~="esqueletos"] ytd-rich-grid-renderer > #contents > ytd-continuation-item-renderer:is([data-yl-puestos="2"], [data-yl-puestos="3"], [data-yl-puestos="4"], [data-yl-puestos="5"]) :is(.ytdGhostGridRendererGhostCard, .ghost-card):nth-child(2),
+html[data-yl~="esqueletos"] ytd-rich-grid-renderer > #contents > ytd-continuation-item-renderer:is([data-yl-puestos="3"], [data-yl-puestos="4"], [data-yl-puestos="5"]) :is(.ytdGhostGridRendererGhostCard, .ghost-card):nth-child(3),
+html[data-yl~="esqueletos"] ytd-rich-grid-renderer > #contents > ytd-continuation-item-renderer:is([data-yl-puestos="4"], [data-yl-puestos="5"]) :is(.ytdGhostGridRendererGhostCard, .ghost-card):nth-child(4),
+html[data-yl~="esqueletos"] ytd-rich-grid-renderer > #contents > ytd-continuation-item-renderer[data-yl-puestos="5"] :is(.ytdGhostGridRendererGhostCard, .ghost-card):nth-child(5) { visibility: hidden !important; }
+html[data-yl~="esqueletos"] ytd-rich-grid-renderer > #contents > ytd-continuation-item-renderer:has(:is(.ytdGhostGridRendererGhostCard, .ghost-card)) #spinner { display: none !important; }
+html[data-yl~="esqueletos"] .ytdGhostGridRendererSkeletonBgColor { background-color: var(--yl-hueco) !important; }
+html[data-yl~="esqueletos"] .ytdGhostGridRendererTextShell { border-radius: 7px !important; }
 html[data-yl~="esqueletos"] .ytGhostCommentsGhostInputUnderline { display: none !important; }
-
-/* Vídeo en modo cine: la imagen del mismo alto que el vídeo y sin recortar */
-html[data-yl~="esqueletos"] #player.skeleton.theater { width: 100% !important; max-width: none !important; }
-html[data-yl~="esqueletos"] #player.skeleton.theater #player-placeholder {
-  height: max(480px, min(56.25vw, 100vh - 169px)) !important; background-color: #000 !important;
-  background-size: auto 133.4% !important; background-position: center !important; background-repeat: no-repeat !important;
-}
-@media (min-width: 1000px) {
-  html[data-yl~="esqueletos"] #player.skeleton.theater ~ #watch-page-skeleton:not(.hidden) { width: 100% !important; max-width: none !important; min-height: 100vh; margin: 0 !important; padding: 0 16px !important; }
-  html[data-yl~="esqueletos"] #player.skeleton.theater ~ #watch-page-skeleton #container { display: flex; gap: 16px; align-items: flex-start; }
-  html[data-yl~="esqueletos"] #player.skeleton.theater ~ #watch-page-skeleton #info-container { order: 1; position: relative; flex: 1; width: auto !important; min-width: 0; margin: 0 !important; padding: 12px 0 0 !important; }
-  html[data-yl~="esqueletos"] #player.skeleton.theater ~ #watch-page-skeleton #related {
-    display: block !important; order: 2; flex: none; float: none; position: static; width: max(320px, (100vw - 30px) * .275) !important; max-width: none !important; margin: 24px 0 0 !important; padding: 0 !important;
-  }
-}
-html[data-yl~="esqueletos"] #watch-page-skeleton .text-shell { border-radius: 7px !important; }
-/* La página de verdad lleva barra de desplazamiento: si falta, todo se mueve al cargar */
-html[data-yl~="esqueletos"] body:has(> #watch-page-skeleton:not(.hidden)) { overflow-y: scroll !important; }
-/* Título, canal y, a la derecha, los botones */
-html[data-yl~="esqueletos"] #watch-page-skeleton #primary-info { height: auto !important; padding: 0 !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #primary-info #title { width: min(60%, 560px) !important; height: 20px !important; margin: 4px 0 !important; border-radius: 10px !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #info :is(#count, .flex-1) { display: none !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #info #menu { position: absolute; top: 51px; right: 0; gap: 8px; padding: 0 !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #info .menu-button { width: 40px !important; height: 40px !important; margin: 0 !important; border-radius: 20px !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #info .menu-button:first-child { width: 185px !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #info .menu-button:nth-child(n + 4) { display: none !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #secondary-info { height: auto !important; margin: 0 !important; padding: 8px 0 0 !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #secondary-info :is(#video-owner, #upload-info) { flex: none !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #secondary-info #upload-info { align-items: flex-start !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #channel-icon { width: 40px !important; height: 40px !important; margin: 0 12px 0 0 !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #owner-name { width: 100px !important; height: 14px !important; margin: 0 0 6px !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #published-date { width: 70px !important; height: 10px !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #subscribe-button { width: 95px !important; height: 40px !important; margin: 0 0 0 27px !important; border-radius: 20px !important; }
-/* La descripción */
-html[data-yl~="esqueletos"] #watch-page-skeleton #secondary-info::after { content: ""; display: block; height: 104px; margin-top: 15px; border-radius: 12px; background: var(--yl-hueco); }
-/* Los vídeos de la derecha */
-html[data-yl~="esqueletos"] #watch-page-skeleton #related .autoplay { margin: 0 !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #related #upnext { display: none !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #related .video-details { padding: 0 0 8px !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #related .video-details .thumbnail { flex: none; width: 62.5% !important; height: auto !important; aspect-ratio: 16 / 9; margin-right: 12px !important; border-radius: 12px; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #related .text-shell { height: 14px !important; margin: 4px 0 12px !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #related .video-title { width: 90% !important; }
-html[data-yl~="esqueletos"] #watch-page-skeleton #related .video-meta { width: 60% !important; }
-html[data-yl~="esqueletos"][data-yl~="relacionados"] #watch-page-skeleton #related { display: none !important; }
-
-/* Shorts: el vídeo en su sitio y sus botones al lado */
-html[data-yl~="esqueletos"] #player.skeleton.shorts #player-api {
-  position: fixed !important; top: 64px; left: calc(50% - 4px); transform: translateX(-50%); width: calc((100vh - 96px) * .5625) !important; height: calc(100vh - 96px) !important;
-  margin: 0 !important; border-radius: 12px; overflow: visible !important; background: var(--yl-hueco) !important;
-}
-html[data-yl~="esqueletos"] #player.skeleton.shorts #player-api::after {
-  content: ""; position: absolute; left: calc(100% + 12px); bottom: 78px; width: 48px; height: 360px;
-  background: radial-gradient(circle at 24px 24px, var(--yl-hueco) 23.5px, transparent 24px) 0 0 / 48px 78px repeat-y;
-}
 
 /* ---------- General ---------- */
 html[data-yl~="shorts-menu"] :is(
@@ -1888,56 +1818,299 @@ function darHueco(caja, estilo, falta, ancho) {
   setTimeout(() => fila.style.removeProperty("transition"), 50);
 }
 
-/* ========== Menú de la izquierda ========== */
+/* ========== Pantalla de carga ========== */
+// Un esqueleto propio tapa la página hasta que está todo listo, y entonces sale de una vez.
+// Aprende: cuando una página termina de cargar se apunta dónde está cada cosa, y la
+// próxima vez que se abre una de ese tipo se pinta justo eso.
+const carga = { capa: null, desde: 0, bien: 0, retenido: null };
+const ESPERA_MAXIMA = 8000;
 
-/* ---------- Mientras carga ---------- */
-// Se guardan las columnas de la portada, para que la próxima carga tenga las mismas.
-let columnas = GM_getValue("columnas", {});
+function tipoPagina() {
+  const [, uno = "", dos = "", tres = ""] = location.pathname.split("/");
+  if (!uno) return "portada";
+  if (uno === "watch") return new URLSearchParams(location.search).has("list") ? "video-lista" : "video";
+  if (uno === "feed") return "feed-" + dos;
+  const canal = uno.startsWith("@") ? dos : ["channel", "c", "user"].includes(uno) ? tres : null;
+  return canal === null ? uno : "canal-" + (canal || "featured");
+}
 
-function prepararCarga() {
-  const raiz = document.documentElement;
-  if (columnas.n && Math.abs(columnas.ancho - window.innerWidth) <= 20) {
-    raiz.style.setProperty("--yl-columnas", columnas.n);
-    raiz.classList.add("yl-columnas");
+function taparCarga() {
+  if (!activa("esqueletos") || location.hostname !== "www.youtube.com" || carga.capa) return;
+  const tipo = tipoPagina();
+  const guardada = GM_getValue("plantillas", {})[tipo];
+  const vale = guardada && Math.abs(guardada.ancho - window.innerWidth) <= 20;
+  carga.capa = crear("div");
+  carga.capa.id = "yl-carga";
+  for (const [x, y, ancho, alto, radio] of vale ? guardada.huecos : huecosIniciales(tipo)) {
+    const hueco = crear("i");
+    hueco.style.cssText = `left:${x}px;top:${y}px;width:${ancho}px;height:${alto}px;border-radius:${radio}px`;
+    carga.capa.append(hueco);
   }
-  if (!activa("esqueletos") || location.hostname !== "www.youtube.com") return;
-  const conBarra = activa("barra-izquierda") && !enVideo() && window.innerWidth >= 792;
-  raiz.classList.add("yl-cabecera-espera");
-  if (conBarra) raiz.classList.add("yl-barra-espera");
-  raiz.classList.toggle("yl-en-portada", location.pathname === "/");
-  const desde = Date.now();
+  document.documentElement.append(carga.capa);
+  ponerLogo();
+  carga.desde = Date.now();
   const tarea = setInterval(() => {
-    const listo = logoListo() && (!conBarra || document.querySelector(".yl-lateral")) && paginaConContenido();
-    if (!listo && Date.now() - desde < 8000) return;
+    carga.bien = todoListo() ? carga.bien + 1 : 0;
+    // Tres veces seguidas, para no fiarse de un momento suelto.
+    if (carga.bien < 3 && Date.now() - carga.desde < ESPERA_MAXIMA) return;
     clearInterval(tarea);
-    raiz.classList.remove("yl-cabecera-espera", "yl-barra-espera", "yl-en-portada");
-    raiz.classList.add("yl-llega");
-    setTimeout(() => raiz.classList.remove("yl-llega"), 400);
-  }, 50);
+    destapar();
+  }, 60);
 }
 
-// El logo normal ya dibujado, o el de un día especial ya cargado.
-const logoListo = () => [...document.querySelectorAll("ytd-masthead :is(ytd-logo svg, ytd-yoodle-renderer img)")]
-  .some((x) => x.getBoundingClientRect().height && (x.localName !== "img" || x.naturalWidth > 1));
+function destapar() {
+  const { capa, retenido } = carga;
+  capa.classList.add("yl-lista");
+  Object.assign(carga, { capa: null, retenido: null });
+  if (retenido) retenido.playVideo();
+  setTimeout(() => capa.remove(), 250);
+  setTimeout(medirPagina, 2000);
+}
 
-// Ya se ve algo de la página: una imagen cargada, el vídeo de un Short o un mensaje.
-function paginaConContenido() {
-  const pagina = [...document.querySelectorAll("ytd-page-manager > *")].find((x) => x.offsetHeight);
+// El vídeo no empieza hasta que se ve: si no, se perdería el principio.
+function retenerVideo(e) {
+  if (!carga.capa || !e.target.closest?.("#movie_player, #shorts-player")) return;
+  const rep = reproductor();
+  if (!rep?.pauseVideo) return;
+  carga.retenido = rep;
+  rep.pauseVideo();
+}
+
+const paginaVisible = () => [...document.querySelectorAll("ytd-page-manager > *")].find((x) => x.offsetHeight);
+
+// Si está dentro de lo que se ve de la pantalla.
+function enPantalla(el) {
+  const { left, top, right, bottom, width, height } = el.getBoundingClientRect();
+  return width > 0 && height > 0 && bottom > 0 && right > 0 && top < window.innerHeight && left < window.innerWidth;
+}
+
+const MINIATURAS = "yt-thumbnail-view-model, ytd-thumbnail:not(.player-container-background-image), ytd-playlist-thumbnail";
+const imagenLista = (img) => img.complete && !!img.currentSrc;
+
+function todoListo() {
+  const pagina = document.body && paginaVisible();
   if (!pagina) return false;
-  if ([...pagina.querySelectorAll("img")].slice(0, 40).some((x) => x.complete && x.naturalWidth > 1)) return true;
-  if ([...pagina.querySelectorAll("video")].some((x) => x.readyState >= 2)) return true;
-  return !!pagina.querySelector("ytd-message-renderer, ytd-feed-nudge-renderer, ytd-background-promo-renderer");
+  // Arriba: el logo y tu foto. Los dibujos de los botones, si tardan, los pinta el script.
+  const logo = [...document.querySelectorAll("ytd-masthead :is(ytd-logo svg, ytd-yoodle-renderer img)")];
+  if (!logoGuardado.dibujo && !logo.some((x) => enPantalla(x) && (x.localName !== "img" || imagenLista(x)))) return false;
+  if ([...document.querySelectorAll("ytd-masthead #avatar-btn img")].some((x) => !imagenLista(x))) return false;
+  // La página: lo que se ve sin bajar.
+  if ([...pagina.querySelectorAll("img")].some((x) => x.currentSrc && !x.complete && enPantalla(x))) return false;
+  const miniaturas = [...pagina.querySelectorAll(MINIATURAS)].filter(enPantalla);
+  if (miniaturas.some((x) => ![...x.querySelectorAll("img")].some(imagenLista))) return false;
+  if (enVideo() || enShort()) {
+    const rep = reproductor();
+    const video = rep?.querySelector?.("video");
+    if (!video || video.readyState < 2) return false;
+    if (enShort()) return true;
+    const titulo = pagina.querySelector("ytd-watch-metadata #title");
+    const foto = pagina.querySelector("ytd-watch-metadata #owner img");
+    if (!titulo?.textContent.trim() || !foto || !imagenLista(foto)) return false;
+    return activa("relacionados") || window.innerWidth < 1000 || !!pagina.querySelector("#related :is(yt-lockup-view-model, ytd-compact-video-renderer)");
+  }
+  return miniaturas.length > 0 || !!pagina.querySelector("ytd-message-renderer, ytd-feed-nudge-renderer, ytd-background-promo-renderer, ytd-backstage-post-thread-renderer, ytd-channel-renderer");
 }
 
-function aprenderColumnas() {
-  if (location.pathname !== "/") return;
-  const lista = document.querySelector('ytd-browse[page-subtype="home"] ytd-rich-grid-renderer');
-  if (!lista || !lista.offsetWidth) return;
-  const n = parseInt(getComputedStyle(lista).getPropertyValue("--ytd-rich-grid-items-per-row"), 10);
-  if (!n || (columnas.n === n && columnas.ancho === window.innerWidth)) return;
-  columnas = { n, ancho: window.innerWidth };
-  GM_setValue("columnas", columnas);
+/* ---------- El logo ---------- */
+// YouTube lo dibuja el último, segundos después que los vídeos. Se guarda el tuyo la
+// primera vez, y desde entonces sale a la vez que todo lo demás.
+let logoGuardado = GM_getValue("logo", {});
+
+function ponerLogo() {
+  if (!logoGuardado.dibujo || !activa("esqueletos")) return;
+  const raiz = document.documentElement;
+  const { dibujo, x, y, ancho, alto, oscuro } = logoGuardado;
+  if (oscuro !== raiz.hasAttribute("dark")) return void (logoGuardado = {}); // era para el otro tema
+  raiz.style.setProperty("--yl-logo", `url("data:image/svg+xml,${encodeURIComponent(dibujo)}")`);
+  raiz.style.setProperty("--yl-logo-sitio", `${y}px auto auto ${x}px`);
+  raiz.style.setProperty("--yl-logo-ancho", ancho + "px");
+  raiz.style.setProperty("--yl-logo-alto", alto + "px");
+  raiz.classList.add("yl-logo");
 }
+
+function guardarLogo() {
+  const caja = document.querySelector("ytd-masthead ytd-topbar-logo-renderer ytd-logo");
+  const svg = caja && [...caja.querySelectorAll("svg")].find((x) => x.getBoundingClientRect().height);
+  if (!svg) return;
+  const copia = svg.cloneNode(true);
+  const originales = [svg, ...svg.querySelectorAll("*")];
+  // Los colores vienen de la página: se dejan escritos en el dibujo.
+  [copia, ...copia.querySelectorAll("*")].forEach((x, i) => {
+    x.setAttribute("fill", getComputedStyle(originales[i]).fill);
+    x.removeAttribute("style");
+    x.removeAttribute("class");
+  });
+  const a = caja.getBoundingClientRect();
+  const b = svg.getBoundingClientRect();
+  copia.setAttribute("width", b.width);
+  copia.setAttribute("height", b.height);
+  const nuevo = {
+    dibujo: new XMLSerializer().serializeToString(copia), x: b.left - a.left, y: b.top - a.top,
+    ancho: b.width, alto: b.height, oscuro: document.documentElement.hasAttribute("dark")
+  };
+  if (nuevo.dibujo.length > 20000 || JSON.stringify(nuevo) === JSON.stringify(GM_getValue("logo", {}))) return;
+  GM_setValue("logo", nuevo);
+}
+
+/* ---------- Tarjetas grises al bajar ---------- */
+// Si la última fila está a medias (porque se han quitado mezclas o anuncios), YouTube
+// mete todas las tarjetas en el hueco que queda, encogidas. Aquí ocupan la fila entera y
+// suben hasta la que está a medias: las que caen encima de un vídeo no se ven.
+const listasVigiladas = new WeakSet();
+
+function alinearTarjetas() {
+  if (!activa("esqueletos")) return;
+  const lista = paginaVisible()?.querySelector("ytd-rich-grid-renderer > #contents");
+  if (!lista) return;
+  if (!listasVigiladas.has(lista)) {
+    listasVigiladas.add(lista);
+    new MutationObserver(alinearTarjetas).observe(lista, { childList: true });
+  }
+  const espera = lista.querySelector(":scope > ytd-continuation-item-renderer");
+  if (!espera) return;
+  const porFila = parseInt(getComputedStyle(lista).getPropertyValue("--ytd-rich-grid-items-per-row"), 10) || 0;
+  let ultimo = espera.previousElementSibling;
+  while (ultimo && !ultimo.offsetHeight) ultimo = ultimo.previousElementSibling;
+  let puestos = 0;
+  if (ultimo?.localName === "ytd-rich-item-renderer") {
+    for (let x = ultimo; x; x = x.previousElementSibling) {
+      if (!x.offsetHeight) continue;
+      if (Math.abs(x.offsetTop - ultimo.offsetTop) > 5) break;
+      puestos++;
+    }
+  }
+  if (puestos >= porFila) puestos = 0;
+  const subir = puestos ? ultimo.offsetHeight + parseFloat(getComputedStyle(ultimo).marginBottom) : 0;
+  if (espera.dataset.ylPuestos !== String(puestos)) espera.dataset.ylPuestos = puestos;
+  if (espera.style.getPropertyValue("--yl-subir") !== `-${subir}px`) espera.style.setProperty("--yl-subir", `-${subir}px`);
+}
+
+/* ---------- Aprender dónde va cada cosa ---------- */
+// [qué se busca, cómo se pinta]. Lo que cae dentro de algo ya apuntado se salta.
+const PIEZAS = [
+  ["ytd-masthead #guide-button yt-icon, ytd-mini-guide-renderer yt-icon, .yl-lateral svg", "redondo"],
+  ["ytd-masthead ytd-topbar-logo-renderer ytd-logo", "logo"],
+  ["ytd-masthead yt-searchbox", "pastilla"],
+  ["#full-bleed-container, #shorts-player, #movie_player", "bloque"],
+  [MINIATURAS, "bloque"],
+  ["yt-image-banner-view-model, ytd-watch-metadata #description, ytd-backstage-image-renderer, ytd-post-multi-image-renderer, ytd-live-chat-frame", "bloque"],
+  ["ytd-page-header-renderer yt-avatar-shape, yt-avatar-shape, yt-img-shadow#avatar, #avatar-btn img, #author-thumbnail img, #owner #avatar", "redondo"],
+  ["button, a.ytSpecButtonShapeNextHost", "boton"],
+  ["h1, h3, #video-title, yt-content-metadata-view-model, ytd-watch-metadata #title, #owner #channel-name, #owner #owner-sub-count, ytd-comments-header-renderer #count, yt-tab-shape, #content-text", "texto"]
+];
+const SIN_BOTONES = "yt-searchbox, #movie_player, #shorts-player, yt-lockup-view-model, ytd-rich-item-renderer, ytd-comment-thread-renderer, ytd-watch-metadata #description, #yl-carga";
+
+function medirPagina() {
+  if (carga.capa || document.hidden || !activa("esqueletos") || window.scrollY > 5 || document.fullscreenElement) return;
+  if (document.querySelector("tp-yt-app-drawer#guide[opened]")) return;
+  guardarLogo();
+  const pagina = paginaVisible();
+  if (!pagina || !pagina.querySelector("img")) return;
+  const huecos = [];
+  const dentroDeOtro = (x, y, ancho, alto) => huecos.some(([a, b, c, d]) => x >= a - 2 && y >= b - 2 && x + ancho <= a + c + 2 && y + alto <= b + d + 2);
+  for (const [selector, forma] of PIEZAS) {
+    for (const el of document.querySelectorAll(selector)) {
+      if (huecos.length >= 150) break;
+      if (!enPantalla(el) || !(pagina.contains(el) || el.closest("ytd-masthead, ytd-mini-guide-renderer"))) continue;
+      const hueco = medirPieza(el, forma);
+      if (hueco && !dentroDeOtro(...hueco)) huecos.push(hueco.map(Math.round));
+    }
+  }
+  if (huecos.length < 8) return;
+  const plantillas = GM_getValue("plantillas", {});
+  const tipo = tipoPagina();
+  const nueva = { ancho: window.innerWidth, huecos };
+  if (JSON.stringify(plantillas[tipo]) === JSON.stringify(nueva)) return;
+  GM_setValue("plantillas", { ...plantillas, [tipo]: nueva });
+}
+
+function medirPieza(el, forma) {
+  const { left: x, top: y, width: ancho, height: alto } = el.getBoundingClientRect();
+  if (ancho < 8 || alto < 8 || getComputedStyle(el).visibility === "hidden") return null;
+  if (forma === "redondo") return [x, y, ancho, alto, alto / 2];
+  if (forma === "pastilla") return [x, y, ancho, alto, 20];
+  if (forma === "logo") return [x + 16, y + alto / 2 - 10, Math.min(ancho - 32, 110), 20, 10];
+  if (forma === "bloque") return [x, y, ancho, alto, el.matches("#full-bleed-container, #movie_player") ? 0 : 12];
+  if (forma === "boton") return alto < 30 || alto > 60 || ancho < 30 || el.closest(SIN_BOTONES) ? null : [x, y, ancho, alto, alto / 2];
+  // De los textos, una barra en la primera línea, tan larga como ella.
+  const linea = [];
+  const paseo = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (paseo.nextNode()) {
+    if (!paseo.currentNode.data.trim()) continue;
+    const tramo = document.createRange();
+    tramo.selectNodeContents(paseo.currentNode);
+    linea.push(...[...tramo.getClientRects()].filter((r) => r.width > 4 && r.height > 8));
+  }
+  if (!linea.length) return null;
+  const arriba = linea[0].top;
+  const mismas = linea.filter((r) => Math.abs(r.top - arriba) < 6);
+  const izquierda = Math.min(...mismas.map((r) => r.left));
+  const largo = Math.min(Math.max(...mismas.map((r) => r.right)), x + ancho) - izquierda;
+  const grueso = Math.max(10, Math.min(20, linea[0].height * 0.6));
+  return largo < 16 ? null : [izquierda, arriba + (linea[0].height - grueso) / 2, largo, grueso, grueso / 2];
+}
+
+// La primera vez que se abre un tipo de página todavía no hay nada apuntado.
+function huecosIniciales(tipo) {
+  const ancho = window.innerWidth - 16; // sin la barra de desplazamiento
+  const alto = window.innerHeight;
+  const buscador = Math.min(652, ancho * 0.45);
+  const huecos = [
+    [24, 16, 24, 24, 12], [72, 18, 94, 20, 10],
+    [(window.innerWidth - buscador) / 2, 8, buscador, 40, 20],
+    [ancho - 111, 12, 32, 32, 16], [ancho - 53, 12, 32, 32, 16]
+  ];
+  const tarjeta = (x, y, w, h) => huecos.push([x, y, w, h, 12]);
+  const barra = (x, y, w, h = 14) => huecos.push([x, y, w, h, h / 2]);
+  if (tipo.startsWith("video")) {
+    const imagen = Math.max(480, Math.min(window.innerWidth * 0.5625, alto - 169));
+    const debajo = 56 + imagen;
+    const lado = ancho >= 984 ? Math.max(320, (window.innerWidth - 30) * 0.275) : 0;
+    const izquierda = ancho - 32 - (lado ? lado + 16 : 0);
+    huecos.push([0, 56, ancho, imagen, 0]);
+    barra(16, debajo + 16, Math.min(izquierda * 0.6, 560), 20);
+    huecos.push([16, debajo + 48, 40, 40, 20]);
+    barra(68, debajo + 53, 100);
+    barra(68, debajo + 73, 70, 10);
+    huecos.push([195, debajo + 48, 95, 40, 20], [izquierda - 265, debajo + 51, 185, 40, 20], [izquierda - 72, debajo + 51, 40, 40, 20], [izquierda - 24, debajo + 51, 40, 40, 20]);
+    tarjeta(16, debajo + 103, izquierda, 104);
+    const foto = lado * 0.625;
+    for (let y = debajo + 24; lado && y < alto; y += foto * 0.5625 + 8) {
+      tarjeta(ancho - 16 - lado, y, foto, foto * 0.5625);
+      barra(ancho - 4 - lado + foto, y + 4, (lado - foto - 12) * 0.9);
+      barra(ancho - 4 - lado + foto, y + 30, (lado - foto - 12) * 0.6);
+    }
+    return huecos;
+  }
+  const conBarra = window.innerWidth >= 792;
+  if (conBarra) for (const y of [76, 118, 160]) huecos.push([24, y, 24, 24, 12]);
+  if (tipo === "shorts") {
+    const h = alto - 96;
+    const x = ancho / 2 - 4 - h * 0.28125;
+    tarjeta(x, 64, h * 0.5625, h);
+    for (let n = 0; n < 5; n++) huecos.push([x + h * 0.5625 + 12, alto - 158 - n * 78, 48, 48, 24]);
+    return huecos;
+  }
+  const inicio = (conBarra ? 72 : 0) + 16;
+  const total = ancho - inicio - 16;
+  const columnas = total < 604 ? 1 : total < 890 ? 2 : 3;
+  const hueco = total / columnas;
+  const foto = (hueco - 16) * 0.5625;
+  const conFoto = !tipo.startsWith("canal");
+  for (let y = 80; y < alto; y += foto + 108) {
+    for (let n = 0; n < columnas; n++) {
+      const x = inicio + 8 + n * hueco;
+      const texto = conFoto ? 44 : 0;
+      tarjeta(x, y, hueco - 16, foto);
+      if (conFoto) huecos.push([x, y + foto + 12, 36, 36, 18]);
+      barra(x + texto, y + foto + 16, (hueco - 16 - texto) * 0.9);
+      barra(x + texto, y + foto + 42, (hueco - 16 - texto) * 0.6);
+    }
+  }
+  return huecos;
+}
+
+/* ========== Menú de la izquierda ========== */
 
 /* ---------- Inicio e Historial ---------- */
 function irA(ruta, id) {
@@ -4201,7 +4374,6 @@ function escuchar(donde, eventos, accion, opciones = true) {
 function cadaSegundo() {
   if (!document.documentElement.hasAttribute("data-yl")) aplicar();
   barraIzquierda();
-  aprenderColumnas();
   quitarPreguntar();
   vigilarSalto();
   quitarAviso();
@@ -4216,6 +4388,7 @@ function cadaPoco() {
   audioOriginal();
   maximaCalidad();
   centrarPublicaciones();
+  alinearTarjetas();
   comentariosTodos();
   cuidarTraducir();
   cuidarShort();
@@ -4279,6 +4452,7 @@ escuchar(window, "volumechange", esconderSilencio);
 escuchar(document, "loadeddata playing timeupdate", (e) => { if (e.target.closest?.("#movie_player, #shorts-player")) { audioOriginal(); maximaCalidad(); } });
 escuchar(document, "play playing volumechange", callarVistaPrevia);
 escuchar(document, "pause", () => setTimeout(quitarAviso, 200));
+escuchar(document, "playing", retenerVideo);
 
 // Cambios de página.
 escuchar(document, "yt-navigate-start", () => { ultimaNavegacion++; }, false);
@@ -4287,6 +4461,7 @@ escuchar(document, "yt-navigate-start yt-navigate-finish", cineAlEntrar, false);
 escuchar(document, "yt-navigate-start yt-navigate-finish", comentariosTodos, false);
 for (const accion of [recordarOrigenShort, () => esperar(colocarShort, 20, 100), alNavegar, comprobarInicio, vaciarBusqueda]) escuchar(document, "yt-navigate-finish", accion, false);
 escuchar(window, "pagehide", recordarAudio);
+escuchar(document, "yt-navigate-finish", () => setTimeout(medirPagina, 3000), false);
 
 // Repasos periódicos.
 setInterval(cadaPoco, 300);
@@ -4313,7 +4488,7 @@ vigilarDatos();
 guardarMenuCerrado();
 cineAlEntrar();
 aplicar();
-prepararCarga();
+taparCarga();
 recogerAlCargar();
 esperar(menuListo, 200, 50);
 prepararIdioma(TU_IDIOMA); // para lo que añade el script; en español e inglés no pide nada
