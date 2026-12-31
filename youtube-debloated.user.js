@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.10
+// @version      1.5.11
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -56,7 +56,7 @@ const OPCIONES = [
   { grupo: "Portada y listas", id: "portada", texto: "Vaciar la portada por completo", en: "Empty the home page completely", activo: false, improve: ["youtube-home-page"] },
   { grupo: "Menús y cabecera", id: "barra-izquierda", texto: "Barra izquierda: solo Inicio e Historial", en: "Left bar: only Home and History", activo: true },
   { grupo: "Menús y cabecera", id: "menu-ordenado", texto: "Menú abierto ordenado, con Listas, Ver más tarde y Tú dentro de Más", en: "Tidy open menu, with Playlists, Watch later and You inside More", activo: true },
-  { grupo: "Menús y cabecera", id: "recoger", texto: "Al recargar: barra recogida y desplegables cerrados", en: "On reload: collapsed bar and closed sections", activo: true },
+  { grupo: "Menús y cabecera", id: "recoger", texto: "Barra recogida al recargar y desplegables siempre cerrados", en: "Bar collapsed on reload and sections always closed", activo: true },
   { grupo: "Menús y cabecera", id: "cerrar-menu", texto: "Cerrar el menú abierto a los 10 segundos", en: "Close the open menu after 10 seconds", activo: true },
   { grupo: "Menús y cabecera", id: "menu", texto: "Ocultar Explorar, Más de YouTube y pie", en: "Hide Explore, More from YouTube and footer", activo: true },
   { grupo: "Menús y cabecera", id: "vaciar-busqueda", texto: "Vaciar la búsqueda al entrar en un vídeo", en: "Clear the search box when opening a video", activo: true },
@@ -281,8 +281,8 @@ const CSS_LIMPIEZA = `
 /* Si YouTube cambia algo y reaparece, se corrige aquí. */
 
 /* ---------- Colores, en claro y en oscuro ---------- */
-html { --yl-texto: #0f0f0f; --yl-gris: #606060; --yl-hover: rgba(0, 0, 0, .06); }
-html[dark] { --yl-texto: #f1f1f1; --yl-gris: #aaa; --yl-hover: rgba(255, 255, 255, .1); }
+html { --yl-texto: #0f0f0f; --yl-gris: #606060; --yl-hover: rgba(0, 0, 0, .06); --yl-flecha: rgba(0, 0, 0, .1); }
+html[dark] { --yl-texto: #f1f1f1; --yl-gris: #aaa; --yl-hover: rgba(255, 255, 255, .1); --yl-flecha: rgba(255, 255, 255, .2); }
 
 /* En oscuro, sin nada claro mientras carga: ni el fondo ni los círculos de arriba */
 html[data-yl~="oscuro-directo"][dark] { background-color: #0f0f0f; }
@@ -682,6 +682,9 @@ html[data-yl~="dislikes"] dislike-button-view-model button:has(.yl-dislikes) { w
    sus propios valores, así van siempre a la vez */
 .yl-guia { max-width: var(--ytd-guide-collapse-entry-max-width, 100%); }
 .yl-guia span, .yl-sub { opacity: var(--ytd-guide-collapse-label-opacity, 1); transition: opacity var(--ytd-guide-collapse-label-transition, 0s); }
+/* Las flechas de los desplegables, todas iguales: en "Más", YouTube resaltaba la fila entera */
+html[data-yl~="menu-ordenado"] ytd-guide-collapsible-section-entry-renderer[is-collapsible] #expander-collapser-button { pointer-events: auto !important; border-radius: 50%; box-shadow: 0 0 0 4px transparent; transition: opacity var(--ytd-guide-collapse-label-transition, 0s), background-color .1s, box-shadow .1s; }
+html[data-yl~="menu-ordenado"] ytd-guide-collapsible-section-entry-renderer[is-collapsible] #expander-collapser-button:hover { background-color: var(--yl-flecha) !important; box-shadow: 0 0 0 4px var(--yl-flecha) !important; }
 /* La primera vez que se abre, el menú no se ve hasta que está ordenado */
 ytd-guide-renderer #sections { transition: opacity .15s linear; }
 html.yl-menu-nuevo ytd-guide-renderer #sections { opacity: 0; }
@@ -1747,7 +1750,7 @@ function estrenarMenu() {
     }, 1200);
   };
   raiz.classList.add("yl-menu-nuevo");
-  vigia.observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ["expanded", "href", "title"] });
+  vigia.observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ["is-expanded", "href", "title"] });
 }
 
 /* ---------- Los 3 puntos ---------- */
@@ -1873,24 +1876,36 @@ function cerrarDesplegables() {
   return secciones.length > 0;
 }
 
-let desplegableTocado = false;
-let menuRevisado = false;
+let desplegableTocado = false; // lo has abierto tú, desde que se abrió el menú
+let desplegablesVigilados = null;
 
-// Los desplegables no existen hasta que se abre el menú por primera vez.
+// YouTube los recuerda abiertos de una vez para otra y a veces los abre solo. Cada vez
+// que se abre el menú salen cerrados, y mientras no pulses uno se quedan así.
 function recogerDesplegables() {
-  if (menuRevisado || !activa("recoger")) return;
-  let vistos = 0;
-  esperar(() => {
-    if (menuRevisado || desplegableTocado) return true;
-    // Se repite un momento, porque YouTube puede volver a abrirlos al rellenarlos.
-    if (cerrarDesplegables() && ++vistos > 40) menuRevisado = true;
-    return menuRevisado;
-  }, 400, 25);
+  const menu = document.querySelector("tp-yt-app-drawer#guide");
+  if (!menu || !activa("recoger")) return false;
+  if (menu === desplegablesVigilados) return true;
+  desplegablesVigilados = menu;
+  let abierto = menu.hasAttribute("opened");
+  const mirar = () => {
+    if (!activa("recoger")) return;
+    const ahora = menu.hasAttribute("opened");
+    if (ahora !== abierto) {
+      abierto = ahora;
+      desplegableTocado = false;
+      // Al cerrarse, cuando ya no se ve: si no, se vería cómo se pliegan.
+      if (!ahora) return void setTimeout(() => { if (!menu.hasAttribute("opened")) cerrarDesplegables(); }, 400);
+    }
+    if (abierto && !desplegableTocado) cerrarDesplegables();
+  };
+  new MutationObserver(mirar).observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ["opened", "is-expanded"] });
+  cerrarDesplegables();
+  return true;
 }
 
 function recogerAlCargar() {
   if (!activa("recoger")) return;
-  recogerDesplegables();
+  esperar(recogerDesplegables, 200, 50);
   // Si el script ha llegado tarde y el menú ya está abierto, se cierra.
   esperar(() => {
     if (menuTocado || document.querySelector("ytd-app[mini-guide-visible]")) return true;
@@ -1901,13 +1916,13 @@ function recogerAlCargar() {
 
 function alTocarMenu(e) {
   const abre = dentroDe(e, "#guide-button");
-  if (abre) estrenarMenu();
+  if (abre) {
+    recogerDesplegables();
+    estrenarMenu();
+  }
   if (abre && !menuListo()) esperar(menuListo, 80, 25);
   if (!e.isTrusted) return; // lo ha pulsado el script, no tú
-  if (abre) {
-    menuTocado = true;
-    recogerDesplegables();
-  }
+  if (abre) menuTocado = true;
   if (dentroDe(e, "ytd-guide-collapsible-section-entry-renderer #header")) desplegableTocado = true;
 }
 
