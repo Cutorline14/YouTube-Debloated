@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.6
+// @version      1.5.7
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -701,11 +701,11 @@ ytd-menu-popup-renderer:has(.yl-fila) { max-width: none !important; max-height: 
 `;
 
 const CSS_PANEL = `
-#yl-panel { --fondo: #fff; --texto: #1f1f1f; --suave: #6b6b6b; --linea: #dcdcdc; --acento: #e0002d; --marca: #e0002d;
+#yl-panel { --fondo: #fff; --texto: #1f1f1f; --suave: #6b6b6b; --linea: #dcdcdc; --barra: #909090; --acento: #e0002d; --marca: #e0002d;
   box-sizing: border-box; width: 400px; max-width: calc(100vw - 24px); max-height: 85vh; margin: auto; padding: 0; border: 0; border-radius: 16px;
   background: var(--fondo); color: var(--texto); font: 15px/1.35 "YouTube Sans", Roboto, Arial, sans-serif; overflow: hidden; outline: none; }
 #yl-panel[open] { display: flex; flex-direction: column; }
-html[dark] #yl-panel { --fondo: #282828; --texto: #f1f1f1; --suave: #aaa; --linea: #474747; --acento: #ff5c6c; --marca: #ff3350; color-scheme: dark; }
+html[dark] #yl-panel { --fondo: #282828; --texto: #f1f1f1; --suave: #aaa; --linea: #474747; --barra: #ababab; --acento: #ff5c6c; --marca: #ff3350; color-scheme: dark; }
 #yl-panel::backdrop { background: rgba(0, 0, 0, .5); }
 #yl-panel button { font: inherit; background: none; border: 0; padding: 0; color: var(--acento); cursor: pointer; }
 /* Título, versión y X */
@@ -715,7 +715,7 @@ html[dark] #yl-panel { --fondo: #282828; --texto: #f1f1f1; --suave: #aaa; --line
 #yl-panel .yl-cerrar { display: flex; margin-inline-end: -8px; padding: 6px; border-radius: 50%; color: var(--texto); }
 #yl-panel .yl-cerrar:hover { background: var(--yl-hover); }
 /* Lista: idioma y activar y, debajo, un bloque por grupo con su línea */
-#yl-panel .yl-cuerpo { flex: 1; min-height: 0; padding: 0 24px 14px; overflow-y: auto; scrollbar-width: thin; }
+#yl-panel .yl-cuerpo { flex: 1; min-height: 0; padding: 0 24px 14px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--barra) transparent !important; } /* fijo: si no, cambia con la página */
 #yl-panel label { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 6px 0; cursor: pointer; }
 #yl-panel .yl-principal { padding: 12px 0 6px; font-weight: 700; }
 #yl-panel section { margin-top: 14px; border-top: 1px solid var(--linea); padding-top: 14px; }
