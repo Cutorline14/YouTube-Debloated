@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.5
+// @version      1.5.6
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -133,7 +133,7 @@ const INGLES = {
   "Abrir opciones": "Open settings", "Idioma": "Language", "Activar el script": "Enable the script", "Traduciendo...": "Translating...",
   "Subtítulos y audio en": "Subtitles and audio in", "Traducir comentarios y descripción al": "Translate comments and description into", "El de YouTube": "Same as YouTube",
   "No se ha podido traducir": "Could not translate",
-  "Ubicación de YouTube": "YouTube location", "Automática": "Automatic",
+  "Idiomas y ubicación": "Languages and location", "Ubicación de YouTube": "YouTube location", "Automática": "Automatic",
   "Ya lo hace Improve YouTube": "Already done by Improve YouTube",
   "Copiar ajustes de Improve YouTube": "Copy Improve YouTube settings",
   "Copiado: ya puedes pegarlo": "Copied: you can paste it now", "Pulsa Ctrl+C para copiarlo": "Press Ctrl+C to copy it",
@@ -714,7 +714,7 @@ html[dark] #yl-panel { --fondo: #282828; --texto: #f1f1f1; --suave: #aaa; --line
 #yl-panel .yl-version { flex: 1; font-size: 14px; color: var(--suave); }
 #yl-panel .yl-cerrar { display: flex; margin-inline-end: -8px; padding: 6px; border-radius: 50%; color: var(--texto); }
 #yl-panel .yl-cerrar:hover { background: var(--yl-hover); }
-/* Lista: los tres primeros ajustes y, debajo, un bloque por grupo con su línea */
+/* Lista: idioma y activar y, debajo, un bloque por grupo con su línea */
 #yl-panel .yl-cuerpo { flex: 1; min-height: 0; padding: 0 24px 14px; overflow-y: auto; scrollbar-width: thin; }
 #yl-panel label { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 6px 0; cursor: pointer; }
 #yl-panel .yl-principal { padding: 12px 0 6px; font-weight: 700; }
@@ -3661,7 +3661,12 @@ function abrirPanel() {
     return seccion;
   };
 
-  lista.append(filaIdioma(), filaUbicacion(), filaOtroIdioma("Subtítulos y audio en", "idiomaVideo"), filaOtroIdioma("Traducir comentarios y descripción al", "idiomaComentarios"), fila("encendida", enPanel("Activar el script"), "yl-principal"));
+  lista.append(filaIdioma(), fila("encendida", enPanel("Activar el script"), "yl-principal"));
+  bloque("Idiomas y ubicación").append(
+    filaOtroIdioma("Subtítulos y audio en", "idiomaVideo"),
+    filaOtroIdioma("Traducir comentarios y descripción al", "idiomaComentarios"),
+    filaUbicacion()
+  );
   const cedidas = OPCIONES.filter(loHaceImprove);
   const bloques = {};
   for (const o of OPCIONES) {
