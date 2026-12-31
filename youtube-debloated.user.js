@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.13
+// @version      1.5.14
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -48,6 +48,7 @@ const OPCIONES = [
   { grupo: "General", id: "titulos-originales", texto: "Títulos y descripciones siempre en su idioma original", en: "Titles and descriptions always in their original language", activo: true },
   { grupo: "General", id: "acerca-resultados", texto: "Quitar «Acerca de estos resultados» de las búsquedas", en: "Remove “About these results” from searches", activo: true },
   { grupo: "Portada y listas", id: "hover-blanco", texto: "Resaltar los vídeos en blanco suave, sin color", en: "Highlight videos in soft white, without color", activo: true },
+  { grupo: "Portada y listas", id: "botones-miniatura", texto: "Quitar «Ver más tarde» y «Añadir a la cola» de las miniaturas", en: "Remove “Watch later” and “Add to queue” from thumbnails", activo: true },
   { grupo: "Portada y listas", id: "chips", texto: "Ocultar barra de categorías", en: "Hide the category bar", activo: true },
   { grupo: "Portada y listas", id: "estantes", texto: "Ocultar bloques extra (noticias, juegos...)", en: "Hide extra sections (news, games...)", activo: true },
   { grupo: "Portada y listas", id: "solo-ultimos", texto: "Suscripciones: solo los últimos vídeos, sin «Más relevantes»", en: "Subscriptions: only the latest videos, no “Most relevant”", activo: true },
@@ -282,8 +283,8 @@ const CSS_LIMPIEZA = `
 /* Si YouTube cambia algo y reaparece, se corrige aquí. */
 
 /* ---------- Colores, en claro y en oscuro ---------- */
-html { --yl-texto: #0f0f0f; --yl-gris: #606060; --yl-hover: rgba(0, 0, 0, .06); --yl-flecha: rgba(0, 0, 0, .1); }
-html[dark] { --yl-texto: #f1f1f1; --yl-gris: #aaa; --yl-hover: rgba(255, 255, 255, .1); --yl-flecha: rgba(255, 255, 255, .2); }
+html { --yl-texto: #0f0f0f; --yl-gris: #606060; --yl-hover: rgba(0, 0, 0, .06); }
+html[dark] { --yl-texto: #f1f1f1; --yl-gris: #aaa; --yl-hover: rgba(255, 255, 255, .1); }
 
 /* En oscuro, sin nada claro mientras carga: ni el fondo ni los círculos de arriba */
 html[data-yl~="oscuro-directo"][dark] { background-color: #0f0f0f; }
@@ -379,6 +380,9 @@ html[data-yl~="portada"] ytd-browse[page-subtype="home"] ytd-rich-grid-renderer 
 
 /* Recupera el hueco reservado para la barra de categorías */
 html[data-yl~="chips"] #frosted-glass.with-chipbar { height: 56px !important; }
+
+/* Botones que salen sobre la miniatura al pasar el ratón (siguen en los tres puntos) */
+html[data-yl~="botones-miniatura"] :is(yt-thumbnail-hover-overlay-toggle-actions-view-model, ytd-thumbnail-overlay-toggle-button-renderer) { display: none !important; }
 
 /* Resaltado al pasar el ratón: blanco suave en vez del color de la miniatura */
 html[data-yl~="hover-blanco"] :is(yt-lockup-view-model, ytd-rich-item-renderer) .ytSpecTouchFeedbackShapeHoverEffect { background: var(--yl-hover) !important; }
@@ -692,9 +696,8 @@ html[data-yl~="dislikes"] dislike-button-view-model button:has(.yl-dislikes) { w
    sus propios valores, así van siempre a la vez */
 .yl-guia { max-width: var(--ytd-guide-collapse-entry-max-width, 100%); }
 .yl-guia span, .yl-sub { opacity: var(--ytd-guide-collapse-label-opacity, 1); transition: opacity var(--ytd-guide-collapse-label-transition, 0s); }
-/* Las flechas de los desplegables, todas iguales: en "Más", YouTube resaltaba la fila entera */
-html[data-yl~="menu-ordenado"] ytd-guide-collapsible-section-entry-renderer[is-collapsible] #expander-collapser-button { pointer-events: auto !important; border-radius: 50%; box-shadow: 0 0 0 4px transparent; transition: opacity var(--ytd-guide-collapse-label-transition, 0s), background-color .1s, box-shadow .1s; }
-html[data-yl~="menu-ordenado"] ytd-guide-collapsible-section-entry-renderer[is-collapsible] #expander-collapser-button:hover { background-color: var(--yl-flecha) !important; box-shadow: 0 0 0 4px var(--yl-flecha) !important; }
+/* Las flechas de los desplegables, como en "Más": sin círculo propio, se ilumina la fila entera */
+html[data-yl~="menu-ordenado"] ytd-guide-collapsible-section-entry-renderer[is-collapsible] #expander-collapser-button { pointer-events: none !important; background: none !important; box-shadow: none !important; }
 /* La primera vez que se abre, el menú no se ve hasta que está ordenado */
 ytd-guide-renderer #sections { transition: opacity .15s linear; }
 html.yl-menu-nuevo ytd-guide-renderer #sections { opacity: 0; }
@@ -1628,6 +1631,47 @@ function vigilarPromos() {
   if (columna) vigilar(columna, () => { quitarPromos(); if (activa("promos")) limpiarDestacados(); });
 }
 
+/* ========== Resaltado entero ========== */
+
+// Por si YouTube estrena otro tipo de lista: al señalar un vídeo se mira si alguna caja
+// le recorta el brillo por los lados y, si lo hace, se le da el hueco que le falta.
+const BRILLO = 12; // lo que crece hacia fuera, en píxeles
+let ultimaTarjeta = null;
+function brilloEntero(e) {
+  const tarjeta = e.target.closest?.("ytd-browse yt-lockup-view-model");
+  if (!tarjeta || tarjeta === ultimaTarjeta || !activa("hover-blanco")) return;
+  ultimaTarjeta = tarjeta;
+  const sitio = tarjeta.getBoundingClientRect();
+  for (let caja = tarjeta.parentElement; caja && caja.localName !== "ytd-browse"; caja = caja.parentElement) {
+    const estilo = getComputedStyle(caja);
+    const recorta = estilo.overflowX !== "visible" || /paint|strict|content/.test(estilo.contain) || estilo.contentVisibility === "auto";
+    if (!recorta || caja.dataset.ylHueco) continue;
+    const borde = caja.getBoundingClientRect();
+    const falta = Math.ceil(BRILLO - Math.min(sitio.left - borde.left, borde.right - sitio.right) - 0.5);
+    // Los vídeos a medio salir por un lado están así a propósito.
+    if (falta <= 0 || sitio.left < borde.left - 1 || sitio.right > borde.right + 1) continue;
+    darHueco(caja, estilo, falta, borde.width);
+  }
+}
+
+function darHueco(caja, estilo, falta, ancho) {
+  caja.dataset.ylHueco = falta;
+  const mas = (valor, suma) => (parseFloat(valor) || 0) + suma + "px";
+  // En las listas con flechas el hueco va en la fila que se mueve: así llega bien al final.
+  const dentro = caja.childElementCount === 1 && caja.firstElementChild;
+  const fila = dentro && /flex/.test(getComputedStyle(dentro).display) ? dentro : caja;
+  const deFila = getComputedStyle(fila);
+  const relleno = [deFila.paddingLeft, deFila.paddingRight];
+  const margen = [estilo.marginLeft, estilo.marginRight];
+  fila.style.setProperty("transition", "none");
+  caja.style.setProperty("margin-left", mas(margen[0], -falta), "important");
+  caja.style.setProperty("margin-right", mas(margen[1], -falta), "important");
+  fila.style.setProperty("padding-left", mas(relleno[0], falta), "important");
+  fila.style.setProperty("padding-right", mas(relleno[1], falta), "important");
+  if (caja.offsetWidth < ancho + falta) caja.style.setProperty("width", `calc(100% + ${falta * 2}px)`, "important");
+  setTimeout(() => fila.style.removeProperty("transition"), 50);
+}
+
 /* ========== Menú de la izquierda ========== */
 
 /* ---------- Inicio e Historial ---------- */
@@ -1888,6 +1932,22 @@ function cerrarDesplegables() {
 
 let desplegableTocado = false; // lo has abierto tú, desde que se abrió el menú
 let desplegablesVigilados = null;
+
+// En "Suscripciones" la fila lleva a la página y la flecha despliega. La flecha ya no
+// recibe el ratón (para que brille la fila), así que se mira si has pulsado encima.
+function alPulsarFlecha(e) {
+  const fila = e.isTrusted && e.detail && activa("menu-ordenado")
+    && dentroDe(e, "ytd-guide-collapsible-section-entry-renderer[is-collapsible]:not([has-header-toggle-section]) #header");
+  const flecha = fila && fila.querySelector("#expander-collapser-button");
+  if (!flecha) return;
+  const sitio = flecha.getBoundingClientRect();
+  if (!sitio.width || e.clientX < sitio.left - 8 || e.clientX > sitio.right + 8) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (e.type !== "click") return; // el botón central no abre nada
+  desplegableTocado = true;
+  flecha.click();
+}
 
 // YouTube los recuerda abiertos de una vez para otra y a veces los abre solo. Cada vez
 // que se abre el menú salen cerrados, y mientras no pulses uno se quedan así.
@@ -3832,6 +3892,8 @@ escuchar(window, "scroll", () => raya.remove());
 escuchar(document, "click", alPulsar);
 escuchar(document, "click", alAbrirMas);
 escuchar(document, "mouseover focusin click", alSenalarMas);
+escuchar(document, "mouseover", brilloEntero);
+escuchar(document, "click auxclick", alPulsarFlecha);
 escuchar(document, "click", alTocarMenu);
 escuchar(document, "click", alElegirCalidad);
 escuchar(document, "click", alElegirSubs);
