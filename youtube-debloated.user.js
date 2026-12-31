@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.20
+// @version      1.5.21
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -305,8 +305,15 @@ html[data-yl~="esqueletos"] .skeleton-light-border-bottom { border: 0 !important
 html[data-yl~="esqueletos"] .masthead-skeleton-icon:first-child { transform: translateX(-6px); }
 html[data-yl~="esqueletos"] .masthead-skeleton-icon:nth-child(2) { transform: translateX(4px); }
 html[data-yl~="esqueletos"][data-yl~="campana"] .masthead-skeleton-icon:first-child { visibility: hidden; }
-/* Los botones de arriba, mientras YouTube trae sus dibujos. El país espera al logo */
-html[data-yl~="esqueletos"] ytd-masthead ytd-topbar-logo-renderer:not(:has(ytd-logo svg)) #country-code { visibility: hidden; }
+/* Logo, tres barras e iconos de la izquierda salen a la vez, al final. Hasta entonces,
+   sus huecos en gris */
+html.yl-cabecera-espera ytd-masthead :is(#menu-icon, #masthead-logo, #guide-button, ytd-topbar-logo-renderer) { opacity: 0 !important; }
+html.yl-cabecera-espera ytd-masthead::before,
+html.yl-cabecera-espera ytd-masthead::after { content: ""; position: absolute; z-index: 1; top: 16px; left: 24px; width: 24px; height: 24px; border-radius: 12px; background: var(--yl-hueco); pointer-events: none; }
+html.yl-cabecera-espera ytd-masthead::after { top: 18px; left: 72px; width: 94px; height: 20px; }
+html.yl-llega ytd-masthead :is(#guide-button, ytd-topbar-logo-renderer),
+html.yl-llega ytd-mini-guide-renderer { animation: yl-aparecer .25s linear; }
+/* Los botones de arriba, mientras YouTube trae sus dibujos */
 html[data-yl~="esqueletos"] ytd-masthead :is(#guide-button yt-icon, .ytSearchboxComponentSearchButton, ytd-notification-topbar-button-renderer yt-icon):not(:has(svg)) { position: relative; }
 html[data-yl~="esqueletos"] ytd-masthead :is(#guide-button yt-icon, .ytSearchboxComponentSearchButton, ytd-notification-topbar-button-renderer yt-icon):not(:has(svg))::before {
   content: ""; position: absolute; inset: 0; background: var(--yl-texto); mask: var(--yl-icono) center / 24px no-repeat;
@@ -317,7 +324,6 @@ ytd-masthead ytd-notification-topbar-button-renderer { --yl-icono: ${mascara("ca
 /* La barra de la izquierda: círculos grises a la vez que el resto del esqueleto, nunca
    antes, y los iconos de verdad al final, cuando la página ya tiene contenido */
 html.yl-barra-espera ytd-mini-guide-renderer { opacity: 0 !important; }
-html.yl-barra-llega ytd-mini-guide-renderer { animation: yl-aparecer .25s linear; }
 html.yl-barra-espera:not(.yl-en-portada) body:has(ytd-masthead)::before,
 html.yl-barra-espera.yl-en-portada body:has(#home-page-skeleton .rich-thumbnail, ytd-page-manager)::before {
   content: ""; position: fixed; z-index: 2017; top: 76px; left: 24px; width: 24px; height: 108px; pointer-events: none;
@@ -1894,23 +1900,30 @@ function prepararCarga() {
     raiz.style.setProperty("--yl-columnas", columnas.n);
     raiz.classList.add("yl-columnas");
   }
-  if (!activa("esqueletos") || !activa("barra-izquierda") || enVideo() || window.innerWidth < 792 || location.hostname !== "www.youtube.com") return;
-  raiz.classList.add("yl-barra-espera");
+  if (!activa("esqueletos") || location.hostname !== "www.youtube.com") return;
+  const conBarra = activa("barra-izquierda") && !enVideo() && window.innerWidth >= 792;
+  raiz.classList.add("yl-cabecera-espera");
+  if (conBarra) raiz.classList.add("yl-barra-espera");
   raiz.classList.toggle("yl-en-portada", location.pathname === "/");
   const desde = Date.now();
   const tarea = setInterval(() => {
-    if (!paginaConContenido() && Date.now() - desde < 8000) return;
+    const listo = logoListo() && (!conBarra || document.querySelector(".yl-lateral")) && paginaConContenido();
+    if (!listo && Date.now() - desde < 8000) return;
     clearInterval(tarea);
-    raiz.classList.remove("yl-barra-espera", "yl-en-portada");
-    raiz.classList.add("yl-barra-llega");
-    setTimeout(() => raiz.classList.remove("yl-barra-llega"), 400);
+    raiz.classList.remove("yl-cabecera-espera", "yl-barra-espera", "yl-en-portada");
+    raiz.classList.add("yl-llega");
+    setTimeout(() => raiz.classList.remove("yl-llega"), 400);
   }, 50);
 }
+
+// El logo normal ya dibujado, o el de un día especial ya cargado.
+const logoListo = () => [...document.querySelectorAll("ytd-masthead :is(ytd-logo svg, ytd-yoodle-renderer img)")]
+  .some((x) => x.getBoundingClientRect().height && (x.localName !== "img" || x.naturalWidth > 1));
 
 // Ya se ve algo de la página: una imagen cargada, el vídeo de un Short o un mensaje.
 function paginaConContenido() {
   const pagina = [...document.querySelectorAll("ytd-page-manager > *")].find((x) => x.offsetHeight);
-  if (!pagina || !document.querySelector(".yl-lateral")) return false;
+  if (!pagina) return false;
   if ([...pagina.querySelectorAll("img")].slice(0, 40).some((x) => x.complete && x.naturalWidth > 1)) return true;
   if ([...pagina.querySelectorAll("video")].some((x) => x.readyState >= 2)) return true;
   return !!pagina.querySelector("ytd-message-renderer, ytd-feed-nudge-renderer, ytd-background-promo-renderer");
