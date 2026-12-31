@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.2
+// @version      1.5.3
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -44,6 +44,7 @@ const OPCIONES = [
   { grupo: "General", id: "cookies", texto: "Rechazar siempre las cookies, sin que salga el aviso", en: "Always reject cookies, without showing the notice", activo: true },
   { grupo: "General", id: "oscuro-directo", texto: "Modo oscuro desde el principio, sin pantalla blanca", en: "Dark mode from the start, no white screen", activo: true },
   { grupo: "General", id: "titulos-originales", texto: "Títulos y descripciones siempre en su idioma original", en: "Titles and descriptions always in their original language", activo: true },
+  { grupo: "General", id: "acerca-resultados", texto: "Quitar «Acerca de estos resultados» de las búsquedas", en: "Remove “About these results” from searches", activo: true },
   { grupo: "Portada y listas", id: "hover-blanco", texto: "Resaltar los vídeos en blanco suave, sin color", en: "Highlight videos in soft white, without color", activo: true },
   { grupo: "Portada y listas", id: "chips", texto: "Ocultar barra de categorías", en: "Hide the category bar", activo: true },
   { grupo: "Portada y listas", id: "estantes", texto: "Ocultar bloques extra (noticias, juegos...)", en: "Hide extra sections (news, games...)", activo: true },
@@ -64,6 +65,7 @@ const OPCIONES = [
   { grupo: "Reproductor", id: "calidad", texto: "Máxima calidad siempre", en: "Always the highest quality", activo: true },
   { grupo: "Reproductor", id: "engranaje", texto: "Engranaje limpio: sin efectos de sonido, iluminación ni temporizador", en: "Clean settings menu: no sound effects, lighting or sleep timer", activo: true },
   { grupo: "Reproductor", id: "rueda-volumen", texto: "Rueda del ratón sobre el altavoz para el volumen", en: "Mouse wheel over the speaker changes the volume", activo: true },
+  { grupo: "Reproductor", id: "rueda-velocidad", texto: "Rueda del ratón sobre el panel de velocidad para cambiarla", en: "Mouse wheel over the speed panel changes the speed", activo: true },
   { grupo: "Reproductor", id: "sin-interrupciones", texto: "No interrumpir el vídeo ni avisar de interrupciones", en: "Never pause the video or show interruption notices", activo: true },
   { grupo: "Reproductor", id: "salto-clasico", texto: "Adelantar y retroceder: aviso grande sobre el vídeo", en: "Skip forward and back: large notice over the video", activo: true },
   { grupo: "Reproductor", id: "audio-original", texto: "Audio siempre en el idioma original", en: "Always play the original audio", activo: true },
@@ -302,7 +304,8 @@ html[data-yl~="shorts-busqueda"] ytd-search :is(
   grid-shelf-view-model:has(a[href^="/shorts/"]),
   ytd-video-renderer:has(a[href^="/shorts/"])
 ),
-html[data-yl~="shorts-relacionados"] #related ytd-reel-shelf-renderer {
+html[data-yl~="shorts-relacionados"] #related ytd-reel-shelf-renderer,
+html[data-yl~="acerca-resultados"] ytd-search-header-renderer #about-these-results {
   display: none !important;
 }
 
@@ -376,6 +379,8 @@ html[data-yl~="nombre-canal"] .ytLockupMetadataViewModelAvatar ~ .ytLockupMetada
 html[data-yl~="nombre-canal"] yt-lockup-view-model:has([class*="AvatarStack"]) .ytContentMetadataViewModelMetadataRow:first-child > .ytContentMetadataViewModelMetadataText:not(:is(.ytContentMetadataViewModelDelimiter, .ytContentMetadataViewModelLeadingIcon) ~ *):hover {
   text-decoration: underline; cursor: pointer; color: var(--yl-texto) !important;
 }
+html[data-yl~="nombre-canal"] yt-lockup-view-model .ytContentMetadataViewModelMetadataText.yl-varios:hover { text-decoration: none; }
+.yl-raya { position: fixed; z-index: 2000; height: 1px; background: var(--yl-texto); pointer-events: none; }
 
 /* ---------- Menús ---------- */
 html[data-yl~="menu"] :is(
@@ -1142,18 +1147,62 @@ function canalesDe(tarjeta) {
   return ruta ? [{ nombre: "", ruta }] : [];
 }
 
-// Si hay varios canales ("Uno y Otro"), mira sobre qué nombre está el ratón.
+// Los canales que se leen en ese texto, cada uno con el rectángulo que ocupa su nombre.
+// De más largo a más corto, por si un nombre contiene al otro.
+function nombresEscritos(nombre, canales) {
+  const paseo = document.createTreeWalker(nombre, NodeFilter.SHOW_TEXT);
+  const escritos = [];
+  const ocupado = [];
+  const trozos = [];
+  while (paseo.nextNode()) trozos.push(paseo.currentNode);
+  for (const canal of [...canales].sort((a, b) => b.nombre.length - a.nombre.length)) {
+    if (!canal.nombre) continue;
+    for (const trozo of trozos) {
+      let inicio = trozo.data.indexOf(canal.nombre);
+      while (inicio >= 0 && ocupado.some((x) => x.trozo === trozo && inicio < x.fin && inicio + canal.nombre.length > x.inicio)) inicio = trozo.data.indexOf(canal.nombre, inicio + 1);
+      if (inicio < 0) continue;
+      const fin = inicio + canal.nombre.length;
+      ocupado.push({ trozo, inicio, fin });
+      const zona = document.createRange();
+      zona.setStart(trozo, inicio);
+      zona.setEnd(trozo, fin);
+      escritos.push({ canal, zona });
+      break;
+    }
+  }
+  return escritos;
+}
+
+// Si hay varios canales ("Uno y Otro"), el que está bajo el ratón. En la "y" de en medio,
+// el más cercano; en "y 2 más", ninguno.
 function canalPulsado(nombre, canales, e) {
-  if (canales.length < 2) return canales[0];
-  const punto = document.caretPositionFromPoint
-    ? document.caretPositionFromPoint(e.clientX, e.clientY)
-    : document.caretRangeFromPoint && document.caretRangeFromPoint(e.clientX, e.clientY);
-  const letra = punto ? (punto.offset ?? punto.startOffset) : 0;
-  // De más largo a más corto, por si un nombre contiene al otro.
-  const texto = nombre.textContent;
-  const escritos = canales.filter((c) => texto.includes(c.nombre)).sort((a, b) => b.nombre.length - a.nombre.length);
-  const debajo = escritos.find((c) => letra >= texto.indexOf(c.nombre) && letra <= texto.indexOf(c.nombre) + c.nombre.length);
-  return debajo || (escritos.length === 1 ? escritos[0] : undefined);
+  if (canales.length < 2) return { canal: canales[0] };
+  const escritos = nombresEscritos(nombre, canales);
+  let mejor = null;
+  for (const x of escritos) {
+    for (const caja of x.zona.getClientRects()) {
+      const lejos = Math.max(caja.left - e.clientX, e.clientX - caja.right, 0) + Math.max(caja.top - e.clientY, e.clientY - caja.bottom, 0);
+      if (!mejor || lejos < mejor.lejos) mejor = { canal: x.canal, zona: x.zona, lejos };
+    }
+  }
+  // "Uno y 2 más" en un solo texto: fuera del nombre, son los demás.
+  const faltan = /\d/.test(escritos.reduce((texto, x) => texto.replace(x.canal.nombre, ""), nombre.textContent));
+  return mejor && (mejor.lejos < 2 || !faltan) ? mejor : {};
+}
+
+// Subraya solo el nombre señalado, con una raya propia para no tocar el texto de YouTube.
+const raya = crear("div", "yl-raya");
+
+function alSenalarNombre(e) {
+  const nombre = activa("nombre-canal") && dentroDe(e, NOMBRE_CANAL);
+  const tarjeta = nombre && nombre.closest("yt-lockup-view-model");
+  const canales = tarjeta && tarjeta.querySelector("[class*='AvatarStack']") ? canalesDe(tarjeta) : [];
+  const varios = canales.length > 1 && nombresEscritos(nombre, canales).length > 1;
+  if (nombre && nombre.classList.contains("yl-varios") !== varios) nombre.classList.toggle("yl-varios", varios);
+  const caja = varios && canalPulsado(nombre, canales, e).zona?.getClientRects()[0];
+  if (!caja) return raya.remove();
+  Object.assign(raya.style, { left: caja.left + "px", top: caja.bottom - 2 + "px", width: caja.width + "px" });
+  if (!raya.isConnected) document.body.append(raya);
 }
 
 function alPulsarNombre(e) {
@@ -1162,14 +1211,14 @@ function alPulsarNombre(e) {
   if (!nombre || dentroDe(e, "a[href]")) return;
   const tarjeta = nombre.closest("yt-lockup-view-model");
   const canales = canalesDe(tarjeta);
-  if (!canales.length) return;
+  const foto = tarjeta.querySelector("[class*='AvatarStack'] :is([role='button'], button)") || tarjeta.querySelector("[class*='AvatarStack'][role='button']");
+  if (!canales.length && !foto) return;
   e.preventDefault();
   e.stopImmediatePropagation();
   if (e.type === "mousedown") return;
-  const canal = canalPulsado(nombre, canales, e);
+  const { canal } = canalPulsado(nombre, canales, e);
   if (!canal) {
     // "Uno y 2 más": se abre la lista de canales de YouTube.
-    const foto = tarjeta.querySelector("[class*='AvatarStack'] [role='button'], [class*='AvatarStack'] button, [class*='AvatarStack']");
     if (foto) foto.click();
     return;
   }
@@ -2831,6 +2880,25 @@ function alMenuDerecho(e) {
 }
 
 /* ---------- Rueda sobre el altavoz ---------- */
+// Pulsa los botones "+" y "-" del panel de velocidad, de 0,05 en 0,05, sin pasar de los
+// límites de su barra.
+let ultimaVelocidad = 0;
+
+function ruedaVelocidad(e) {
+  const panel = e.deltaY && activa("rueda-velocidad") && dentroDe(e, "#movie_player .ytp-variable-speed-panel-content");
+  if (!panel) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (Date.now() - ultimaVelocidad < 30) return; // los touchpads mandan muchísimos avisos
+  ultimaVelocidad = Date.now();
+  const barra = panel.querySelector("input.ytp-speedslider");
+  const [menos, mas] = panel.querySelectorAll(".ytp-variable-speed-panel-increment-button");
+  if (!barra || !mas) return;
+  const subir = e.deltaY < 0;
+  const actual = reproductor().getPlaybackRate?.() ?? Number(barra.value);
+  if (subir ? actual < Number(barra.max) - 0.001 : actual > Number(barra.min) + 0.001) (subir ? mas : menos).click();
+}
+
 function ruedaVolumen(e) {
   if (!e.deltaY || !dentroDe(e, "#movie_player .ytp-mute-button") || !activa("rueda-volumen")) return;
   const rep = reproductor();
@@ -3661,6 +3729,8 @@ escuchar(window, "click", bloquearClicTexto);
 escuchar(window, "click", alternarMas);
 escuchar(window, "click auxclick", alPulsarNombre);
 escuchar(window, "mousedown", (e) => { if (e.button === 1) alPulsarNombre(e); });
+escuchar(document, "mousemove", alSenalarNombre);
+escuchar(window, "scroll", () => raya.remove());
 escuchar(document, "click", alPulsar);
 escuchar(document, "click", alAbrirMas);
 escuchar(document, "mouseover focusin click", alSenalarMas);
@@ -3674,6 +3744,7 @@ escuchar(document, "contextmenu", alMenuDerecho);
 
 // Rueda, teclado y vídeo.
 escuchar(window, "wheel", ruedaVolumen, { capture: true, passive: false });
+escuchar(window, "wheel", ruedaVelocidad, { capture: true, passive: false });
 escuchar(window, "wheel", frenarRueda, { capture: true, passive: false });
 escuchar(window, "keydown", frenarTeclas);
 escuchar(window, "pointerdown keydown", alTocarShort);
