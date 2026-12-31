@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.2.1
+// @version      1.3.0
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -43,7 +43,7 @@ const OPCIONES = [
   { grupo: "General", id: "anuncios", texto: "Ocultar anuncios en portada y búsquedas", en: "Hide ads on the home page and in search", activo: true },
   { grupo: "General", id: "cookies", texto: "Rechazar siempre las cookies, sin que salga el aviso", en: "Always reject cookies, without showing the notice", activo: true },
   { grupo: "General", id: "oscuro-directo", texto: "Modo oscuro desde el principio, sin pantalla blanca", en: "Dark mode from the start, no white screen", activo: true },
-  { grupo: "General", id: "titulos-originales", texto: "Títulos de los vídeos siempre en su idioma original", en: "Video titles always in their original language", activo: true },
+  { grupo: "General", id: "titulos-originales", texto: "Títulos y descripciones siempre en su idioma original", en: "Titles and descriptions always in their original language", activo: true },
   { grupo: "Portada y listas", id: "hover-blanco", texto: "Resaltar los vídeos en blanco suave, sin color", en: "Highlight videos in soft white, without color", activo: true },
   { grupo: "Portada y listas", id: "chips", texto: "Ocultar barra de categorías", en: "Hide the category bar", activo: true },
   { grupo: "Portada y listas", id: "estantes", texto: "Ocultar bloques extra (noticias, juegos...)", en: "Hide extra sections (news, games...)", activo: true },
@@ -168,7 +168,32 @@ function enIdioma(texto, idioma) {
 }
 
 const enPanel = (texto) => enIdioma(texto, idiomaAjustes);
-const enYouTube = (texto) => enIdioma(texto, TU_IDIOMA);
+const enYouTube = (texto) => nombresMenu[texto] || enIdioma(texto, TU_IDIOMA);
+
+// Mejor aún, como lo llame YouTube: "Cronologia" y no "Storia". Se copia de su menú.
+const MENU_DE_YOUTUBE = {
+  "Historial": "/feed/history", "Listas de reproducción": "/feed/playlists", "Ver más tarde": "/playlist?list=WL",
+  "Tú": "/feed/you", "Suscripciones": "/feed/subscriptions"
+};
+const nombresMenu = { ...GM_getValue("nombresMenu", {})[REGION_YOUTUBE] };
+
+function aprenderMenu() {
+  if (TU_IDIOMA === "es" || TU_IDIOMA === "en") return;
+  let nuevos = false;
+  for (const [nombre, ruta] of Object.entries(MENU_DE_YOUTUBE)) {
+    const suyo = document.querySelector(`ytd-guide-renderer a#endpoint[href="${ruta}"]`)?.title.trim();
+    if (!suyo || nombresMenu[nombre] === suyo) continue;
+    nombresMenu[nombre] = suyo;
+    nuevos = true;
+  }
+  if (!nuevos) return;
+  GM_setValue("nombresMenu", { [REGION_YOUTUBE]: nombresMenu });
+  // Los que ya estaban puestos.
+  for (const a of document.querySelectorAll(":is(.yl-lateral, .yl-guia, .yl-sub)[data-yl-nombre]")) {
+    a.lastElementChild.textContent = enYouTube(a.dataset.ylNombre);
+    a.setAttribute("aria-label", enYouTube(a.dataset.ylNombre));
+  }
+}
 
 // Nombre de un idioma o de un país, escrito en otro idioma.
 const nombradores = new Map();
@@ -210,6 +235,7 @@ const TRAZOS = {
   historial: "M2.6 3.4v5.8h5.8M3.2 9.2A9.3 9.3 0 1 1 2.9 14M12 6.6v5.8l4 2.4",
   tu: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6M6.5 18.5c1-2.5 3-3.5 5.5-3.5s4.5 1 5.5 3.5",
   volver: "M20 12H4.5M11 5l-7 7 7 7",
+  vistas: "M6 4.5v15L19 12z",
   cerrar: "M5.5 5.5l13 13M18.5 5.5l-13 13",
   listas: "M3 6h18M3 11h18M3 16h8.5M16 14v7l5.2-3.5z",
   masTarde: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5.5l3.5 2",
@@ -266,7 +292,7 @@ html[data-yl~="shorts-relacionados"] #related ytd-reel-shelf-renderer {
   display: none !important;
 }
 
-html[data-yl~="promos"] :is(.yl-premium, .yl-promo),
+html[data-yl~="promos"] :is(.yl-premium, .yl-promo, .yl-destacado),
 html[data-yl~="promos"] ytd-browse yt-page-header-view-model :is(button, a):is([aria-label*="Premium"], [href^="/premium"]),
 html[data-yl~="promos"] :is(
   ytd-statement-banner-renderer,
@@ -288,6 +314,9 @@ html[data-yl~="anuncios"] :is(
   ytd-in-feed-ad-layout-renderer,
   ytd-rich-item-renderer:has(ytd-ad-slot-renderer)
 ) { display: none !important; }
+
+.yl-vistas:not(:empty) { display: inline-flex; align-items: center; gap: 2px; margin-inline-end: 8px; }
+.yl-vistas svg { width: 12px; height: 12px; }
 
 /* Aviso de cookies. Solo se deja ver si no se ha podido rechazar */
 html[data-yl~="cookies"]:not(.yl-cookies-a-mano) ytd-consent-bump-v2-lightbox { display: none !important; }
@@ -318,6 +347,8 @@ html[data-yl~="hover-blanco"] :is(yt-lockup-view-model, ytd-rich-item-renderer) 
 html[data-yl~="hover-blanco"] :is(yt-lockup-view-model, ytd-rich-item-renderer) .ytSpecTouchFeedbackShapeStroke { border-color: var(--yl-hover) !important; }
 html[data-yl~="hover-blanco"] yt-lockup-view-model .ytLockupViewModelHost { --yt-lockup-metadata-themed-menu-button-additive-background: var(--yl-hover) !important; }
 html[data-yl~="hover-blanco"] yt-lockup-view-model :is(.ytContentMetadataViewModelMetadataRow, .ytContentMetadataViewModelMetadataText) { color: var(--yl-gris) !important; }
+
+html.yl-descripcion-espera ytd-watch-metadata ytd-text-inline-expander { visibility: hidden; }
 
 /* Los títulos que YouTube ha traducido no se ven hasta tener el original. Si tarda, a
    los 1,5 segundos salen como estén. "pp=ugU" es la marca de los traducidos. */
@@ -356,7 +387,7 @@ html[data-yl~="menu-ordenado"] .yl-guia ~ * { order: 4; }
 html[data-yl~="menu-ordenado"] .yl-guia ~ :has(a[href="/feed/subscriptions"], a[title="Suscripciones"], a[title="Subscriptions"]) { order: 3; }
 html[data-yl~="menu-ordenado"] .yl-guia ~ :last-child { order: 5; }
 /* "Tú" pasa a estar dentro de "Más", así que fuera sobra */
-html[data-yl~="menu-ordenado"] ytd-guide-renderer #items:has(.yl-sub) > :has(a:is([href="/feed/you"], [title="Tú"], [title="You"])):not(:has(.yl-sub)) { display: none !important; }
+html[data-yl~="menu-ordenado"] ytd-guide-renderer #items:has(.yl-sub) > :has(a:is([href="/feed/you"], [href="/feed/history"], [title="Tú"], [title="You"])):not(.yl-guia, :has(.yl-sub)) { display: none !important; }
 
 /* Cabecera provisional mientras carga: las 3 barras con su grosor final y solo
    los dos círculos que luego hay (campana y foto) */
@@ -612,7 +643,8 @@ html[data-yl~="dislikes"] dislike-button-view-model button:has(.yl-dislikes) { w
 .yl-guia span, .yl-sub { opacity: var(--ytd-guide-collapse-label-opacity, 1); transition: opacity var(--ytd-guide-collapse-label-transition, 0s); }
 /* La primera vez que se abre, el menú no se ve hasta que está ordenado */
 ytd-guide-renderer #sections { transition: opacity .15s linear; }
-html.yl-menu-nuevo ytd-guide-renderer #sections { opacity: 0; transition: none; }
+html.yl-menu-nuevo ytd-guide-renderer #sections { opacity: 0; }
+html.yl-menu-nuevo ytd-guide-renderer :is(#sections, #sections *) { transition: none !important; } /* si no, se ve cómo se pliegan */
 /* Al cerrar el menú, YouTube deja los iconos puestos hasta que acaba la animación y
    entonces los quita de golpe. Aquí se desvanecen a la vez que el texto, con la
    barra estrecha ya debajo. Al abrirlo, los que no estaban aparecen poco a poco. */
@@ -1183,6 +1215,53 @@ function ponerTitulo(el, video) {
   pedirTitulos();
 }
 
+/* --- Descripción --- */
+// Pregunta algo a YouTube como lo hace su propia página, en el idioma que se le diga.
+async function preguntarAYouTube(que, video, hl) {
+  const pagina = typeof unsafeWindow === "undefined" ? window : unsafeWindow;
+  const clientVersion = pagina.ytcfg?.data_?.INNERTUBE_CONTEXT?.client?.clientVersion;
+  if (!clientVersion) throw new Error("sin versión");
+  const respuesta = await fetch("https://www.youtube.com/youtubei/v1/" + que + "?prettyPrint=false", {
+    method: "POST", credentials: "omit", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ context: { client: { clientName: "WEB", clientVersion, hl } }, videoId: video })
+  });
+  if (!respuesta.ok) throw new Error("sin respuesta");
+  return respuesta.json();
+}
+
+// YouTube no traduce al islandés: si se le pide en islandés, manda el original, con sus
+// enlaces y hashtags en su sitio.
+const SIN_TRADUCIR = "is";
+const descripcion = { video: null, original: null };
+
+async function buscarDescripcion(video) {
+  Object.assign(descripcion, { video, original: null });
+  const raiz = document.documentElement;
+  const ensenar = () => { if (descripcion.video === video) raiz.classList.remove("yl-descripcion-espera"); };
+  raiz.classList.add("yl-descripcion-espera");
+  setTimeout(ensenar, 2000);
+  try {
+    const datos = await preguntarAYouTube("next", video, SIN_TRADUCIR);
+    const partes = datos.contents.twoColumnWatchNextResults.results.results.contents;
+    const original = partes.find((x) => x.videoSecondaryInfoRenderer)?.videoSecondaryInfoRenderer.attributedDescription;
+    if (original?.content && descripcion.video === video) descripcion.original = original;
+  } catch { /* se queda la de YouTube */ }
+  ponerDescripcion();
+  ensenar();
+}
+
+function ponerDescripcion() {
+  if (!activa("titulos-originales") || !enVideo() || TU_IDIOMA === SIN_TRADUCIR) return;
+  const video = videoActual();
+  if (document.querySelector("ytd-watch-flexy")?.getAttribute("video-id") !== video) return;
+  if (descripcion.video !== video) return void buscarDescripcion(video);
+  if (!descripcion.original) return;
+  for (const el of document.querySelectorAll("ytd-watch-flexy ytd-text-inline-expander")) {
+    const caja = real(el);
+    if (caja.text?.content && caja.text.content !== descripcion.original.content) caja.text = paraYouTube(descripcion.original);
+  }
+}
+
 const TITULOS = ".ytLockupMetadataViewModelTitle, a#video-title, a #video-title, #video-title-link, shorts-lockup-view-model h3 a, .ytp-title-link";
 let ultimosTitulos = 0;
 let repasoTitulos = null;
@@ -1299,9 +1378,35 @@ function quitarPromos() {
   }
 }
 
+// Vídeos "Destacado de YouTube": se quita ese texto y la oferta que va detrás, y se
+// ponen las visualizaciones, que en esos no salen.
+const FILA_DATOS = ".ytContentMetadataViewModelMetadataRow";
+
+function limpiarDestacados() {
+  for (const tarjeta of document.querySelectorAll("yt-lockup-view-model")) {
+    const filas = [...tarjeta.querySelectorAll(FILA_DATOS)];
+    // Canal, visitas y antigüedad y, a veces, etiquetas. Otra fila de texto es el anuncio.
+    const desde = filas.findIndex((x, i) => /Destacado de YouTube|Featured by YouTube/i.test(x.textContent) ||
+      (i >= 2 && !x.matches(FILA_DATOS + "WrapBadges") && /YouTube/.test(x.textContent)));
+    filas.forEach((x, i) => { if (x.classList.contains("yl-destacado") !== (desde > 0 && i >= desde)) x.classList.toggle("yl-destacado"); });
+    const video = tarjeta.querySelector('a[href*="/watch?v="]')?.getAttribute("href").match(/v=([\w-]{11})/)?.[1];
+    const puestas = tarjeta.querySelector(".yl-vistas");
+    if (puestas && (desde < 1 || puestas.dataset.video !== video)) puestas.remove();
+    if (desde < 2 || !video || tarjeta.querySelector(".yl-vistas") || filas[1].querySelector(FILA_DATOS.replace("MetadataRow", "LeadingIcon"))) continue;
+    const vistas = crear("span", "yl-vistas");
+    vistas.dataset.video = video;
+    filas[1].prepend(vistas);
+    preguntarAYouTube("updated_metadata", video, REGION_YOUTUBE).then((datos) => {
+      const cuenta = (datos.actions || []).find((x) => x.updateViewershipAction)?.updateViewershipAction.viewCount.videoViewCountRenderer;
+      const texto = textoDe(cuenta?.extraShortViewCount) || textoDe(cuenta?.viewCount);
+      if (texto) vistas.append(icono(TRAZOS.vistas), texto);
+    }).catch(() => {}); // sin visualizaciones, como estaba
+  }
+}
+
 function vigilarPromos() {
   const columna = document.querySelector("ytd-watch-flexy #related");
-  if (columna) vigilar(columna, quitarPromos);
+  if (columna) vigilar(columna, () => { quitarPromos(); if (activa("promos")) limpiarDestacados(); });
 }
 
 /* ========== Menú de la izquierda ========== */
@@ -1330,6 +1435,7 @@ function enlace(clase, nombre, trazo, ruta, id) {
   const a = crear("a", clase);
   a.href = ruta;
   a.setAttribute("aria-label", texto);
+  a.dataset.ylNombre = nombre;
   a.append(icono(TRAZOS[trazo]));
   if (clase === "yl-lateral") a.append(crear("span", "yl-etiqueta", texto));
   else if (clase === "yl-fila") a.append(texto);
@@ -1382,6 +1488,7 @@ function barraIzquierda() {
   if (activa("menu-ordenado")) {
     ponerHistorial("yl-guia", document.querySelector("ytd-guide-renderer ytd-guide-entry-renderer:has(a[href='/'])"));
     ponerDentroDeMas();
+    aprenderMenu();
   }
 }
 
@@ -1418,19 +1525,23 @@ function estrenarMenu() {
   if (menu.querySelector("ytd-guide-entry-renderer")) return; // ya estaba hecho
   const raiz = document.documentElement;
   let quieto = null;
+  let tope = null;
+  const vigia = new MutationObserver(() => ordenar());
   const ensenar = () => raiz.classList.remove("yl-menu-nuevo");
   const ordenar = () => {
     barraIzquierda();
     if (activa("recoger") && !desplegableTocado) cerrarDesplegables();
     if (!menu.querySelector("ytd-guide-entry-renderer")) return;
     clearTimeout(quieto);
-    quieto = setTimeout(ensenar, 80);
+    quieto = setTimeout(ensenar, 120);
+    // La cuenta empieza cuando llega el menú, que con mala conexión tarda.
+    tope ||= setTimeout(() => {
+      ensenar();
+      setTimeout(() => vigia.disconnect(), 4000);
+    }, 1200);
   };
   raiz.classList.add("yl-menu-nuevo");
-  const vigia = new MutationObserver(ordenar);
   vigia.observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ["expanded", "href", "title"] });
-  setTimeout(ensenar, 3000); // pase lo que pase, se enseña
-  setTimeout(() => vigia.disconnect(), 6000);
 }
 
 /* ---------- Los 3 puntos ---------- */
@@ -1678,7 +1789,6 @@ function maximaCalidad() {
 
 /* ---------- Audio original ---------- */
 let videoConAudio = null;
-let tareaAudio = null;
 
 // El identificador de cada pista lleva dentro, codificado, su idioma y de qué tipo
 // es: "original", "dubbed" (doblaje normal) o "dubbed-auto" (hecho por IA).
@@ -1735,16 +1845,17 @@ function apuntarPista(video) {
   }
 }
 
-// "texto" son los datos de un vídeo, tal y como los manda YouTube.
+// "texto" son los datos de un vídeo, tal y como los manda YouTube. Dice si estaban.
 function mirarDatos(texto) {
-  if (!texto.includes('"audioTrack"')) return;
+  if (!texto.includes('"audioTrack"')) return false;
   const video = texto.match(/"videoDetails":\{"videoId":"([\w-]{11})"/)?.[1];
   const pista = texto.match(/"audioTrack":\{[^}]*"id":"([\w-]+\.4)"/)?.[1]; // las acabadas en .4 son las originales
-  if (!video || !pista) return;
+  if (!video || !pista) return false;
   if (pistasOriginales.size > 200) pistasOriginales.clear();
   pistasOriginales.set(video, pista);
   // Algunos se cargan por adelantado: se apunta solo la del que se va a ver.
   if (video === (proximoVideo || videoActual())) apuntarPista(video);
+  return true;
 }
 
 function alIrAVideo(e) {
@@ -1755,16 +1866,20 @@ function alIrAVideo(e) {
 
 function vigilarDatos() {
   // Al cargar la página, los datos vienen escritos en ella.
-  const vistos = new WeakSet();
+  // Son largos y llegan a trozos: se vuelven a mirar cada vez que crecen.
+  const vistos = new WeakMap(); // guion -> letras que tenía, o Infinity si ya está
   const mirarGuiones = () => {
     for (const guion of document.scripts) {
-      if (vistos.has(guion) || !guion.textContent.includes("ytInitialPlayerResponse = {")) continue;
-      vistos.add(guion);
-      mirarDatos(guion.textContent);
+      const visto = vistos.get(guion) || 0;
+      if (visto === Infinity || guion.src) continue;
+      const texto = guion.textContent;
+      if (texto.length === visto) continue;
+      vistos.set(guion, texto.length);
+      if (texto.includes("ytInitialPlayerResponse = {") && mirarDatos(texto)) vistos.set(guion, Infinity);
     }
   };
   const vigia = new MutationObserver(mirarGuiones);
-  vigia.observe(document, { childList: true, subtree: true });
+  vigia.observe(document, { childList: true, characterData: true, subtree: true });
   document.addEventListener("DOMContentLoaded", () => { mirarGuiones(); vigia.disconnect(); }, { once: true });
   mirarGuiones();
 
@@ -1782,26 +1897,50 @@ function vigilarDatos() {
   } catch { /* si no se puede, ya lo cambia audioOriginal al empezar */ }
 }
 
-// Por si acaso, se comprueba una vez en cada vídeo. Después puedes cambiarlo tú.
+// Por si acaso, se comprueba cuando empieza cada vídeo (los anuncios no cuentan).
+// Mientras no sea el que toca se queda sin sonido, para que no se oiga otro idioma.
+// En cuanto está bien, mandas tú.
+const arranque = { video: null, desde: 0, cambio: 0, silencio: null };
+
+function silenciar(video, si) {
+  if (si && !arranque.silencio && !video.muted) {
+    arranque.silencio = video;
+    video.muted = true;
+  } else if (!si && arranque.silencio) {
+    const suyo = arranque.silencio;
+    suyo.muted = false;
+    setTimeout(() => { if (arranque.silencio === suyo) arranque.silencio = null; }, 100); // sus avisos llegan un poco después
+  }
+}
+
+// El silencio es del script: que YouTube no lo guarde como si lo hubieras puesto tú.
+function esconderSilencio(e) {
+  if (arranque.silencio && e.target === arranque.silencio) e.stopImmediatePropagation();
+}
+
 function audioOriginal() {
-  clearInterval(tareaAudio);
   const video = videoActual();
   if (audioElegido && audioElegido.video !== video) audioElegido = null;
-  if (!activa("audio-original") || !(enVideo() || enShort()) || video === videoConAudio) return;
-  tareaAudio = esperar(() => {
-    const rep = reproductor();
-    if (!rep || !rep.getAvailableAudioTracks || rep.getVideoData().video_id !== video) return false;
-    const pistas = Array.from(rep.getAvailableAudioTracks());
-    const buscada = (audioElegido && pistas.find((x) => datosDePista(x).clave === audioElegido.clave)) ||
-      pistas.find((x) => datosDePista(x).tipo === "original");
-    if (!buscada) return false;
-    if (datosDePista(rep.getAudioTrack()).clave !== datosDePista(buscada).clave) {
-      rep.setAudioTrack(buscada);
-      return false; // se comprueba en la siguiente vuelta
-    }
-    videoConAudio = video;
-    return true;
-  }, 40, 500);
+  if (arranque.video !== video) Object.assign(arranque, { video, desde: 0, cambio: 0 });
+  if (!activa("audio-original") || !(enVideo() || enShort()) || video === videoConAudio) return void silenciar(null, false);
+  const rep = reproductor();
+  const imagen = rep?.querySelector?.("video");
+  if (!rep?.getAvailableAudioTracks || rep.getVideoData().video_id !== video || rep.classList.contains("ad-showing")) return void silenciar(null, false);
+  const pistas = Array.from(rep.getAvailableAudioTracks());
+  const buscada = (audioElegido && pistas.find((x) => datosDePista(x).clave === audioElegido.clave)) ||
+    pistas.find((x) => datosDePista(x).tipo === "original");
+  if (!buscada) return void silenciar(null, false);
+  arranque.desde ||= Date.now();
+  if (datosDePista(rep.getAudioTrack()).clave === datosDePista(buscada).clave) {
+    if (imagen) silenciar(imagen, false);
+    // Se da por bueno cuando ya lleva un poco: YouTube puede cambiarlo al arrancar.
+    if (!imagen || imagen.currentTime > 0.5) videoConAudio = video;
+    return;
+  }
+  if (imagen) silenciar(imagen, Date.now() - arranque.desde < 4000);
+  if (Date.now() - arranque.cambio < 400) return;
+  arranque.cambio = Date.now();
+  rep.setAudioTrack(buscada);
 }
 
 /* ---------- Engranaje: idiomas y opciones que sobran ---------- */
@@ -1919,10 +2058,20 @@ function ponerDebajo(lista, filas, abierta) {
   }
 }
 
-// Orden de los idiomas en los dos menús: primero los que no son automáticos (ni
-// traducidos ni doblados por IA) y, a igualdad, tu idioma, inglés y los demás.
-function puestoIdioma(idioma, automatico) {
-  return (automatico ? 3 : 0) + ({ en: 1, [TU_IDIOMA]: 0 }[idioma] ?? 2);
+// Orden de los idiomas en los dos menús: el original del vídeo, el tuyo, inglés y los demás.
+function puestoIdioma(idioma) {
+  const puesto = [idiomaOriginal(), TU_IDIOMA, "en"].indexOf(idioma);
+  return puesto < 0 ? 3 : puesto;
+}
+
+// En qué idioma está hablado el vídeo: lo dice su audio original o, si solo tiene uno,
+// los subtítulos automáticos, que YouTube hace en el idioma que se habla.
+function idiomaOriginal() {
+  const original = Array.from(reproductor()?.getAvailableAudioTracks?.() || []).map(datosDePista).find((x) => x.tipo === "original");
+  const idioma = original?.clave.split(" ")[1];
+  if (idioma) return idiomaBase(idioma);
+  const pistas = pistasSubs();
+  return idiomaDe(pistas.find((x) => x.kind === "asr") || (pistas.length === 1 ? pistas[0] : null));
 }
 
 function ordenarFilas(lista, filas, puesto) {
@@ -1949,7 +2098,8 @@ function ordenarAudio(panel, doblajes) {
   ordenarFilas(lista, filas, (fila) => {
     if (fila.matches(".yl-ver-mas")) return 9;
     const texto = fila.textContent.trim();
-    return puestoIdioma(idiomaEscrito(texto), doblajes.get(texto) === DOBLAJES["dubbed-auto"]);
+    if (/original/i.test(texto) || originales.includes(texto)) return -1;
+    return puestoIdioma(idiomaEscrito(texto)) + (doblajes.get(texto) === DOBLAJES["dubbed-auto"] ? 0.5 : 0); // el de IA, después
   });
   ponerDebajo(lista, demas, abierta);
 }
@@ -2180,6 +2330,7 @@ function ordenarSubs(panel) {
   // "Desactivados" es la primera que pone YouTube. Se marca, porque luego se mueve.
   const apagar = suyas.find((x) => x.dataset.ylApagar) || suyas[0];
   if (apagar) apagar.dataset.ylApagar = "1";
+  const original = idiomaOriginal();
   const vistas = new Set(); // no repetir el mismo nombre
   const demas = [];
   for (const fila of suyas) {
@@ -2189,7 +2340,7 @@ function ordenarSubs(panel) {
     const idioma = idiomaDe(pista);
     let vale = fila === apagar || !filtrar;
     if (pista) {
-      const buena = !!IDIOMAS_SUBS[idioma] && (pista.kind !== "asr" || mejorPista(pistas, idioma).kind === "asr");
+      const buena = (!!IDIOMAS_SUBS[idioma] || idioma === original) && (pista.kind !== "asr" || mejorPista(pistas, idioma).kind === "asr");
       vale = !filtrar || (!vistas.has(texto) && (buena || estaMarcada(fila)));
       if (!vale && !vistas.has(texto)) demas.push(fila);
       vistas.add(texto);
@@ -2228,9 +2379,9 @@ function colocarSubs(lista, pistas, demas, apagar) {
   ordenarFilas(lista, filas, (fila) => {
     if (fila === apagar) return 7;
     if (fila.matches(".yl-ver-mas")) return 9;
-    if (fila.matches(".yl-traducido")) return puestoIdioma(fila.dataset.idioma, true);
+    if (fila.matches(".yl-traducido")) return puestoIdioma(fila.dataset.idioma);
     const pista = pistas.find((x) => x.displayName === fila.textContent.trim());
-    return pista ? puestoIdioma(idiomaDe(pista), false) : 8;
+    return pista ? puestoIdioma(idiomaDe(pista)) : 8;
   });
 }
 
@@ -3318,6 +3469,7 @@ function cadaSegundo() {
 function cadaPoco() {
   if (document.visibilityState === "hidden") return;
   chatCompleto();
+  audioOriginal();
   comentariosTodos();
   cuidarTraducir();
   cuidarShort();
@@ -3329,6 +3481,7 @@ function cadaPoco() {
   cuidarSubs();
   vigilarPromos();
   ponerVisitas();
+  ponerDescripcion();
   marcarBotones();
   marcarHype();
   vigilarTamano();
@@ -3361,6 +3514,8 @@ escuchar(window, "keydown", frenarTeclas);
 escuchar(window, "pointerdown keydown", alTocarShort);
 escuchar(document, "keydown", vigilarSalto);
 escuchar(document, "input", alEscribir);
+escuchar(window, "volumechange", esconderSilencio);
+escuchar(document, "loadeddata playing timeupdate", (e) => { if (e.target.closest?.("#movie_player, #shorts-player")) audioOriginal(); });
 escuchar(document, "play playing volumechange", callarVistaPrevia);
 escuchar(document, "pause", () => setTimeout(quitarAviso, 200));
 
