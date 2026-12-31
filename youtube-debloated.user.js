@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.11
+// @version      1.5.12
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -50,6 +50,7 @@ const OPCIONES = [
   { grupo: "Portada y listas", id: "hover-blanco", texto: "Resaltar los vídeos en blanco suave, sin color", en: "Highlight videos in soft white, without color", activo: true },
   { grupo: "Portada y listas", id: "chips", texto: "Ocultar barra de categorías", en: "Hide the category bar", activo: true },
   { grupo: "Portada y listas", id: "estantes", texto: "Ocultar bloques extra (noticias, juegos...)", en: "Hide extra sections (news, games...)", activo: true },
+  { grupo: "Portada y listas", id: "solo-ultimos", texto: "Suscripciones: solo los últimos vídeos, sin «Más relevantes»", en: "Subscriptions: only the latest videos, no “Most relevant”", activo: true },
   { grupo: "Portada y listas", id: "previa-muda", texto: "Vista previa sin sonido, subtítulos, botones ni aviso de promoción", en: "Previews without sound, subtitles, buttons or promotion notice", activo: true },
   { grupo: "Portada y listas", id: "mixes", texto: "Ocultar mixes automáticos", en: "Hide automatic mixes", activo: true },
   { grupo: "Portada y listas", id: "previa", texto: "Ocultar vista previa al pasar el ratón", en: "Hide the preview on mouse hover", activo: false, improve: ["hide-animated-thumbnails"] },
@@ -360,6 +361,7 @@ html[data-yl~="cookies"]:not(.yl-cookies-a-mano) ytd-consent-bump-v2-lightbox { 
 
 /* ---------- Portada y listas ---------- */
 html[data-yl~="estantes"] ytd-browse[page-subtype="home"] ytd-rich-section-renderer,
+html[data-yl~="solo-ultimos"] ytd-browse[page-subtype="subscriptions"] ytd-rich-section-renderer:has(ytd-rich-shelf-renderer):not(:has(a[href^="/shorts/"], a[href^="/feed/channels"])),
 html[data-yl~="mixes"] :is(
   ytd-radio-renderer,
   ytd-compact-radio-renderer,
@@ -382,6 +384,9 @@ html[data-yl~="chips"] #frosted-glass.with-chipbar { height: 56px !important; }
 html[data-yl~="hover-blanco"] :is(yt-lockup-view-model, ytd-rich-item-renderer) .ytSpecTouchFeedbackShapeHoverEffect { background: var(--yl-hover) !important; }
 html[data-yl~="hover-blanco"] :is(yt-lockup-view-model, ytd-rich-item-renderer) .ytSpecTouchFeedbackShapeFill { background-color: var(--yl-hover) !important; }
 html[data-yl~="hover-blanco"] :is(yt-lockup-view-model, ytd-rich-item-renderer) .ytSpecTouchFeedbackShapeStroke { border-color: var(--yl-hover) !important; }
+/* En las listas con flechas, el brillo sobresale por la izquierda y la lista lo cortaba */
+html[data-yl~="hover-blanco"] yt-horizontal-list-renderer:has(yt-lockup-view-model) #scroll-container { margin-inline-start: -12px !important; padding-inline-start: 12px !important; }
+html[data-yl~="hover-blanco"] ytd-browse[page-subtype="channels"] yt-horizontal-list-renderer:has(yt-lockup-view-model) #scroll-container { margin-inline-start: -8px !important; padding-inline-start: 8px !important; }
 html[data-yl~="hover-blanco"] yt-lockup-view-model .ytLockupViewModelHost { --yt-lockup-metadata-themed-menu-button-additive-background: var(--yl-hover) !important; }
 html[data-yl~="hover-blanco"] yt-lockup-view-model :is(.ytContentMetadataViewModelMetadataRow, .ytContentMetadataViewModelMetadataText) { color: var(--yl-gris) !important; }
 
@@ -1982,30 +1987,44 @@ function cineAlEntrar() {
 }
 
 /* ---------- Máxima calidad ---------- */
-let tareaCalidad = null;
+// Se vigila durante todo el vídeo. Lo que cuenta es la calidad elegida, no la que se ve:
+// en "Auto" también puede verse a la máxima un rato, y luego bajar. "Auto" sigue en el
+// menú: si eliges tú algo ahí, vale para ese vídeo.
+const calidad = { video: null, puesta: "", seguidas: 0, cuando: 0, tuya: null };
 
 function maximaCalidad() {
-  clearInterval(tareaCalidad);
-  if (!activa("calidad") || !enVideo()) return;
+  if (!activa("calidad") || !(enVideo() || enShort())) return;
   const video = videoActual();
-  let puestas = 0;
-  let ultima = "";
-  tareaCalidad = esperar(() => {
-    const rep = reproductor();
-    if (!rep || !rep.setPlaybackQualityRange || rep.getVideoData().video_id !== video) return false;
-    if (rep.classList.contains("ad-showing")) return false;
-    const datos = Array.from(rep.getAvailableQualityData?.() || []).filter((q) => q.isPlayable);
-    const nivel = datos.length ? datos[0].quality : Array.from(rep.getAvailableQualityLevels())[0];
-    if (!nivel || nivel === "auto") return false;
-    // Con Premium puede haber dos versiones de la misma resolución.
-    const mejor = datos.find((q) => q.quality === nivel && /premium/i.test(q.qualityLabel)) || datos[0];
-    const clave = nivel + (mejor && mejor.qualityLabel);
-    if (clave === ultima && rep.getPlaybackQuality() === nivel) return false;
-    ultima = clave;
-    if (mejor && mejor.formatId) rep.setPlaybackQualityRange(nivel, nivel, mejor.formatId);
-    else rep.setPlaybackQualityRange(nivel, nivel);
-    return ++puestas >= 4;
-  }, 60, 1000);
+  const rep = reproductor();
+  if (!video || !rep?.setPlaybackQualityRange || rep.getVideoData?.()?.video_id !== video || rep.classList.contains("ad-showing")) return;
+  if (calidad.video !== video) Object.assign(calidad, { video, puesta: "", seguidas: 0, cuando: 0, tuya: null });
+
+  const datos = Array.from(rep.getAvailableQualityData?.() || []).filter((q) => q.isPlayable);
+  const maxima = datos.length ? datos[0].quality : Array.from(rep.getAvailableQualityLevels?.() || [])[0];
+  const nivel = calidad.tuya || maxima;
+  if (!nivel || nivel === "auto") return;
+  // Con Premium puede haber dos versiones de la misma resolución.
+  const deNivel = datos.filter((q) => q.quality === nivel);
+  const mejor = deNivel.find((q) => /premium/i.test(q.qualityLabel)) || deNivel[0];
+  // Si aparece una mejor más tarde (pasa en los estrenos y directos), se cambia a ella.
+  const clave = nivel + (mejor?.qualityLabel || "");
+  const elegida = rep.getPreferredQuality?.() ?? rep.getPlaybackQuality();
+  if (elegida === nivel && (calidad.tuya || clave === calidad.puesta)) return void (calidad.seguidas = 0);
+  // Si el reproductor no hace caso, se sigue intentando, pero sin marearlo.
+  if (calidad.seguidas >= 5 && Date.now() - calidad.cuando < 5000) return;
+  Object.assign(calidad, { puesta: clave, seguidas: calidad.seguidas + 1, cuando: Date.now() });
+  if (mejor?.formatId) rep.setPlaybackQualityRange(nivel, nivel, mejor.formatId);
+  else rep.setPlaybackQualityRange(nivel, nivel);
+}
+
+// Has elegido tú una en el menú del engranaje. Se mira cuando YouTube ya la ha puesto.
+function alElegirCalidad(e) {
+  if (!e.isTrusted || !dentroDe(e, ".ytp-quality-menu .ytp-menuitem")) return;
+  const video = videoActual();
+  setTimeout(() => {
+    const elegida = reproductor()?.getPreferredQuality?.();
+    if (elegida && calidad.video === video) calidad.tuya = elegida;
+  }, 0);
 }
 
 /* ---------- Audio original ---------- */
@@ -3776,6 +3795,7 @@ function cadaPoco() {
   if (document.visibilityState === "hidden") return;
   chatCompleto();
   audioOriginal();
+  maximaCalidad();
   comentariosTodos();
   cuidarTraducir();
   cuidarShort();
@@ -3808,6 +3828,7 @@ escuchar(document, "click", alPulsar);
 escuchar(document, "click", alAbrirMas);
 escuchar(document, "mouseover focusin click", alSenalarMas);
 escuchar(document, "click", alTocarMenu);
+escuchar(document, "click", alElegirCalidad);
 escuchar(document, "click", alElegirSubs);
 escuchar(document, "click", alOrdenarComentarios);
 escuchar(document, "click keydown", alTocarSubs);
@@ -3826,7 +3847,7 @@ escuchar(window, "pointerdown keydown", alTocarShort);
 escuchar(document, "keydown", vigilarSalto);
 escuchar(document, "input", alEscribir);
 escuchar(window, "volumechange", esconderSilencio);
-escuchar(document, "loadeddata playing timeupdate", (e) => { if (e.target.closest?.("#movie_player, #shorts-player")) audioOriginal(); });
+escuchar(document, "loadeddata playing timeupdate", (e) => { if (e.target.closest?.("#movie_player, #shorts-player")) { audioOriginal(); maximaCalidad(); } });
 escuchar(document, "play playing volumechange", callarVistaPrevia);
 escuchar(document, "pause", () => setTimeout(quitarAviso, 200));
 
