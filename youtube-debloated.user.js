@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.0.5
-// @description  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
+// @version      1.1.0
+// @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
+// @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
 // @icon         data:image/webp;base64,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
 // @homepageURL  https://github.com/Cutorline14/YouTube-Debloated
@@ -25,84 +26,85 @@
 /* ========== Opciones ========== */
 // "activo" es el valor inicial. "improve" son los ajustes equivalentes de
 // Improve YouTube: si están puestos allí, este script no toca esa parte.
+// "texto" y "en" son el nombre en español y en inglés.
 const OPCIONES = [
-  { grupo: "General", id: "shorts-menu", texto: "Quitar Shorts del menú lateral", activo: true },
-  { grupo: "General", id: "shorts-portada", texto: "Ocultar Shorts en la portada", activo: true, improve: ["remove-home-page-shorts"] },
-  { grupo: "General", id: "shorts-suscripciones", texto: "Ocultar Shorts en suscripciones", activo: true, improve: ["remove-subscriptions-shorts"] },
-  { grupo: "General", id: "shorts-busqueda", texto: "Ocultar Shorts en búsquedas", activo: true, improve: ["remove-shorts-reel-search-results"] },
-  { grupo: "General", id: "shorts-relacionados", texto: "Ocultar Shorts junto al vídeo", activo: true, improve: ["hide-shorts-remixing"] },
-  { grupo: "General", id: "shorts-uno", texto: "Shorts: solo el que abres, sin pasar a otros", activo: true },
-  { grupo: "General", id: "shorts-limpio", texto: "Shorts: solo likes, comentarios y volumen", activo: true },
-  { grupo: "General", id: "shorts-volver", texto: "Shorts: flecha para volver al canal", activo: true },
-  { grupo: "General", id: "nombre-canal", texto: "Pulsar el nombre del canal lleva al canal", activo: true },
-  { grupo: "General", id: "canal-videos", texto: "Abrir los canales en Vídeos", activo: true },
-  { grupo: "General", id: "banner", texto: "Mantener siempre visible el banner del canal", activo: true },
-  { grupo: "General", id: "promos", texto: "Ocultar promociones, encuestas y Premium", activo: true },
-  { grupo: "General", id: "anuncios", texto: "Ocultar anuncios en portada y búsquedas", activo: true },
-  { grupo: "General", id: "cookies", texto: "Rechazar siempre las cookies, sin que salga el aviso", activo: true },
-  { grupo: "General", id: "oscuro-directo", texto: "Modo oscuro desde el principio, sin pantalla blanca", activo: true },
-  { grupo: "Portada y listas", id: "hover-blanco", texto: "Resaltar los vídeos en blanco suave, sin color", activo: true },
-  { grupo: "Portada y listas", id: "chips", texto: "Ocultar barra de categorías", activo: true },
-  { grupo: "Portada y listas", id: "estantes", texto: "Ocultar bloques extra (noticias, juegos...)", activo: true },
-  { grupo: "Portada y listas", id: "previa-muda", texto: "Vista previa sin sonido, subtítulos, botones ni aviso de promoción", activo: true },
-  { grupo: "Portada y listas", id: "mixes", texto: "Ocultar mixes automáticos", activo: true },
-  { grupo: "Portada y listas", id: "previa", texto: "Ocultar vista previa al pasar el ratón", activo: false, improve: ["hide-animated-thumbnails"] },
-  { grupo: "Portada y listas", id: "portada", texto: "Vaciar la portada por completo", activo: false, improve: ["youtube-home-page"] },
-  { grupo: "Menús y cabecera", id: "barra-izquierda", texto: "Barra izquierda: solo Inicio e Historial", activo: true },
-  { grupo: "Menús y cabecera", id: "menu-ordenado", texto: "Menú abierto ordenado, con Listas, Ver más tarde y Tú dentro de Más", activo: true },
-  { grupo: "Menús y cabecera", id: "recoger", texto: "Al recargar: barra recogida y desplegables cerrados", activo: true },
-  { grupo: "Menús y cabecera", id: "cerrar-menu", texto: "Cerrar el menú abierto a los 10 segundos", activo: true },
-  { grupo: "Menús y cabecera", id: "menu", texto: "Ocultar Explorar, Más de YouTube y pie", activo: true },
-  { grupo: "Menús y cabecera", id: "vaciar-busqueda", texto: "Vaciar la búsqueda al entrar en un vídeo", activo: true },
-  { grupo: "Menús y cabecera", id: "voz", texto: "Ocultar búsqueda por voz", activo: true, improve: ["hide-voice-search-button"] },
-  { grupo: "Menús y cabecera", id: "crear", texto: "Ocultar botón Crear", activo: true, improve: ["header-hide-right-buttons"] },
-  { grupo: "Menús y cabecera", id: "campana", texto: "Ocultar notificaciones", activo: false, improve: ["header-hide-right-buttons"] },
-  { grupo: "Reproductor", id: "cine-al-entrar", texto: "Abrir cada vídeo en modo cine", activo: true, improve: ["forced-theater-mode"] },
-  { grupo: "Reproductor", id: "calidad", texto: "Máxima calidad siempre", activo: true },
-  { grupo: "Reproductor", id: "engranaje", texto: "Engranaje limpio: sin efectos de sonido, iluminación ni temporizador", activo: true },
-  { grupo: "Reproductor", id: "rueda-volumen", texto: "Rueda del ratón sobre el altavoz para el volumen", activo: true },
-  { grupo: "Reproductor", id: "sin-interrupciones", texto: "No interrumpir el vídeo ni avisar de interrupciones", activo: true },
-  { grupo: "Reproductor", id: "salto-clasico", texto: "Adelantar y retroceder: aviso grande sobre el vídeo", activo: true },
-  { grupo: "Reproductor", id: "audio-original", texto: "Audio siempre en el idioma original", activo: true },
-  { grupo: "Reproductor", id: "idiomas-audio", texto: "Pista de audio: solo original, español e inglés", activo: true },
-  { grupo: "Reproductor", id: "tipo-doblaje", texto: "Pista de audio: indicar si el doblaje es normal o por IA", activo: true },
-  { grupo: "Reproductor", id: "idiomas-subs", texto: "Subtítulos: solo español e inglés", activo: true },
-  { grupo: "Reproductor", id: "subs-apagados", texto: "Empezar cada vídeo sin subtítulos", activo: true },
-  { grupo: "Reproductor", id: "subs-traducidos", texto: "Subtítulos: al encenderlos, traducirlos si falta tu idioma", activo: true },
-  { grupo: "Reproductor", id: "capitulos", texto: "Ocultar botón de capítulos", activo: true, improve: ["player-chaptertitle-button=true"] },
-  { grupo: "Reproductor", id: "play", texto: "Ocultar botón de reproducir", activo: true, improve: ["player-play-button=true"] },
-  { grupo: "Reproductor", id: "siguiente", texto: "Ocultar botones anterior y siguiente", activo: true, improve: ["player-previous-button=true", "player-next-button=true"] },
-  { grupo: "Reproductor", id: "final", texto: "Ocultar la parrilla de sugerencias al terminar", activo: true, improve: ["player-hide-endscreen"] },
-  { grupo: "Reproductor", id: "tarjetas", texto: "Ocultar tarjetas sobre el vídeo", activo: true, improve: ["player-hide-cards"] },
-  { grupo: "Reproductor", id: "promo-video", texto: "Ocultar el aviso de promoción de pago", activo: true, improve: ["hide-includes-paid-promotion"] },
-  { grupo: "Reproductor", id: "botones-completa", texto: "Pantalla completa: sin like, comentarios ni compartir", activo: true },
-  { grupo: "Reproductor", id: "marca", texto: "Ocultar marca de agua del canal", activo: true },
-  { grupo: "Reproductor", id: "auto-derecho", texto: "Reproducción automática en el clic derecho", activo: true },
-  { grupo: "Reproductor", id: "subs-derecho", texto: "Subtítulos en el clic derecho", activo: true },
-  { grupo: "Reproductor", id: "cine-derecho", texto: "Modo cine en el clic derecho", activo: true },
-  { grupo: "Reproductor", id: "luz-derecho", texto: "Ajustes de luz ambiental en el clic derecho", activo: true },
-  { grupo: "Reproductor", id: "autoplay", texto: "Desactivar reproducción automática", activo: true, improve: ["up-next-autoplay=*"] },
-  { grupo: "Reproductor", id: "ambiente", texto: "Quitar el resplandor alrededor del vídeo", activo: true, improve: ["ambient-lighting=*"] },
-  { grupo: "Página del vídeo", id: "clasica", texto: "Descripción debajo del vídeo y sin barra derecha", activo: true },
-  { grupo: "Página del vídeo", id: "visitas-descripcion", texto: "Visualizaciones y antigüedad en la descripción", activo: true },
-  { grupo: "Página del vídeo", id: "texto-fijo", texto: "Título y visualizaciones: solo texto, sin clic", activo: true },
-  { grupo: "Página del vídeo", id: "preguntar-desc", texto: "Quitar Preguntar (IA) de la descripción", activo: true },
-  { grupo: "Página del vídeo", id: "compartir", texto: "Ocultar botón Compartir", activo: true },
-  { grupo: "Página del vídeo", id: "guardar", texto: "Guardar dentro de los 3 puntos", activo: true },
-  { grupo: "Página del vídeo", id: "hype", texto: "Hype dentro de los 3 puntos", activo: true },
-  { grupo: "Página del vídeo", id: "dislikes", texto: "Mostrar el número de dislikes", activo: true, improve: ["return-youtube-dislike"] },
-  { grupo: "Página del vídeo", id: "unirse", texto: "Ocultar botón Unirse", activo: true, improve: ["join"] },
-  { grupo: "Página del vídeo", id: "gracias", texto: "Ocultar botón Gracias", activo: true, improve: ["hide-thanks-button"] },
-  { grupo: "Página del vídeo", id: "clip", texto: "Ocultar botón Clip", activo: true, improve: ["hide-clip-button"] },
-  { grupo: "Página del vídeo", id: "descargar", texto: "Ocultar botón Descargar", activo: false, improve: ["hide-download-button"] },
-  { grupo: "Página del vídeo", id: "resumen", texto: "Ocultar resúmenes con IA", activo: true, improve: ["hide-ai-summary"] },
-  { grupo: "Página del vídeo", id: "preguntar", texto: "Ocultar botón Preguntar (IA)", activo: true, improve: ["hide-ask-button"] },
-  { grupo: "Página del vídeo", id: "tienda", texto: "Ocultar productos y entradas", activo: true, improve: ["hide-merch-shelf", "hide-suggested-action"] },
-  { grupo: "Página del vídeo", id: "relacionados", texto: "Ocultar vídeos relacionados", activo: false, improve: ["related-videos"] },
-  { grupo: "Página del vídeo", id: "comentarios", texto: "Ocultar comentarios", activo: false, improve: ["comments"] },
-  { grupo: "Página del vídeo", id: "comentarios-todos", texto: "Comentarios: siempre todos, no solo los destacados", activo: true },
-  { grupo: "Página del vídeo", id: "chat-completo", texto: "Chat en directo: siempre todos los mensajes", activo: true },
-  { grupo: "Página del vídeo", id: "chat", texto: "Ocultar chat en directo", activo: false, improve: ["livechat"] }
+  { grupo: "General", id: "shorts-menu", texto: "Quitar Shorts del menú lateral", en: "Remove Shorts from the side menu", activo: true },
+  { grupo: "General", id: "shorts-portada", texto: "Ocultar Shorts en la portada", en: "Hide Shorts on the home page", activo: true, improve: ["remove-home-page-shorts"] },
+  { grupo: "General", id: "shorts-suscripciones", texto: "Ocultar Shorts en suscripciones", en: "Hide Shorts in subscriptions", activo: true, improve: ["remove-subscriptions-shorts"] },
+  { grupo: "General", id: "shorts-busqueda", texto: "Ocultar Shorts en búsquedas", en: "Hide Shorts in search results", activo: true, improve: ["remove-shorts-reel-search-results"] },
+  { grupo: "General", id: "shorts-relacionados", texto: "Ocultar Shorts junto al vídeo", en: "Hide Shorts next to the video", activo: true, improve: ["hide-shorts-remixing"] },
+  { grupo: "General", id: "shorts-uno", texto: "Shorts: solo el que abres, sin pasar a otros", en: "Shorts: only the one you open, no scrolling to others", activo: true },
+  { grupo: "General", id: "shorts-limpio", texto: "Shorts: solo likes, comentarios y volumen", en: "Shorts: only likes, comments and volume", activo: true },
+  { grupo: "General", id: "shorts-volver", texto: "Shorts: flecha para volver al canal", en: "Shorts: arrow to go back to the channel", activo: true },
+  { grupo: "General", id: "nombre-canal", texto: "Pulsar el nombre del canal lleva al canal", en: "Clicking the channel name opens the channel", activo: true },
+  { grupo: "General", id: "canal-videos", texto: "Abrir los canales en Vídeos", en: "Open channels on the Videos tab", activo: true },
+  { grupo: "General", id: "banner", texto: "Mantener siempre visible el banner del canal", en: "Always show the channel banner", activo: true },
+  { grupo: "General", id: "promos", texto: "Ocultar promociones, encuestas y Premium", en: "Hide promotions, surveys and Premium offers", activo: true },
+  { grupo: "General", id: "anuncios", texto: "Ocultar anuncios en portada y búsquedas", en: "Hide ads on the home page and in search", activo: true },
+  { grupo: "General", id: "cookies", texto: "Rechazar siempre las cookies, sin que salga el aviso", en: "Always reject cookies, without showing the notice", activo: true },
+  { grupo: "General", id: "oscuro-directo", texto: "Modo oscuro desde el principio, sin pantalla blanca", en: "Dark mode from the start, no white screen", activo: true },
+  { grupo: "Portada y listas", id: "hover-blanco", texto: "Resaltar los vídeos en blanco suave, sin color", en: "Highlight videos in soft white, without color", activo: true },
+  { grupo: "Portada y listas", id: "chips", texto: "Ocultar barra de categorías", en: "Hide the category bar", activo: true },
+  { grupo: "Portada y listas", id: "estantes", texto: "Ocultar bloques extra (noticias, juegos...)", en: "Hide extra sections (news, games...)", activo: true },
+  { grupo: "Portada y listas", id: "previa-muda", texto: "Vista previa sin sonido, subtítulos, botones ni aviso de promoción", en: "Previews without sound, subtitles, buttons or promotion notice", activo: true },
+  { grupo: "Portada y listas", id: "mixes", texto: "Ocultar mixes automáticos", en: "Hide automatic mixes", activo: true },
+  { grupo: "Portada y listas", id: "previa", texto: "Ocultar vista previa al pasar el ratón", en: "Hide the preview on mouse hover", activo: false, improve: ["hide-animated-thumbnails"] },
+  { grupo: "Portada y listas", id: "portada", texto: "Vaciar la portada por completo", en: "Empty the home page completely", activo: false, improve: ["youtube-home-page"] },
+  { grupo: "Menús y cabecera", id: "barra-izquierda", texto: "Barra izquierda: solo Inicio e Historial", en: "Left bar: only Home and History", activo: true },
+  { grupo: "Menús y cabecera", id: "menu-ordenado", texto: "Menú abierto ordenado, con Listas, Ver más tarde y Tú dentro de Más", en: "Tidy open menu, with Playlists, Watch later and You inside More", activo: true },
+  { grupo: "Menús y cabecera", id: "recoger", texto: "Al recargar: barra recogida y desplegables cerrados", en: "On reload: collapsed bar and closed sections", activo: true },
+  { grupo: "Menús y cabecera", id: "cerrar-menu", texto: "Cerrar el menú abierto a los 10 segundos", en: "Close the open menu after 10 seconds", activo: true },
+  { grupo: "Menús y cabecera", id: "menu", texto: "Ocultar Explorar, Más de YouTube y pie", en: "Hide Explore, More from YouTube and footer", activo: true },
+  { grupo: "Menús y cabecera", id: "vaciar-busqueda", texto: "Vaciar la búsqueda al entrar en un vídeo", en: "Clear the search box when opening a video", activo: true },
+  { grupo: "Menús y cabecera", id: "voz", texto: "Ocultar búsqueda por voz", en: "Hide voice search", activo: true, improve: ["hide-voice-search-button"] },
+  { grupo: "Menús y cabecera", id: "crear", texto: "Ocultar botón Crear", en: "Hide the Create button", activo: true, improve: ["header-hide-right-buttons"] },
+  { grupo: "Menús y cabecera", id: "campana", texto: "Ocultar notificaciones", en: "Hide notifications", activo: false, improve: ["header-hide-right-buttons"] },
+  { grupo: "Reproductor", id: "cine-al-entrar", texto: "Abrir cada vídeo en modo cine", en: "Open every video in theater mode", activo: true, improve: ["forced-theater-mode"] },
+  { grupo: "Reproductor", id: "calidad", texto: "Máxima calidad siempre", en: "Always the highest quality", activo: true },
+  { grupo: "Reproductor", id: "engranaje", texto: "Engranaje limpio: sin efectos de sonido, iluminación ni temporizador", en: "Clean settings menu: no sound effects, lighting or sleep timer", activo: true },
+  { grupo: "Reproductor", id: "rueda-volumen", texto: "Rueda del ratón sobre el altavoz para el volumen", en: "Mouse wheel over the speaker changes the volume", activo: true },
+  { grupo: "Reproductor", id: "sin-interrupciones", texto: "No interrumpir el vídeo ni avisar de interrupciones", en: "Never pause the video or show interruption notices", activo: true },
+  { grupo: "Reproductor", id: "salto-clasico", texto: "Adelantar y retroceder: aviso grande sobre el vídeo", en: "Skip forward and back: large notice over the video", activo: true },
+  { grupo: "Reproductor", id: "audio-original", texto: "Audio siempre en el idioma original", en: "Always play the original audio", activo: true },
+  { grupo: "Reproductor", id: "idiomas-audio", texto: "Pista de audio: solo original, tu idioma e inglés", en: "Audio track: only original, your language and English", activo: true },
+  { grupo: "Reproductor", id: "tipo-doblaje", texto: "Pista de audio: indicar si el doblaje es normal o por IA", en: "Audio track: show whether the dub is normal or by AI", activo: true },
+  { grupo: "Reproductor", id: "idiomas-subs", texto: "Subtítulos: solo tu idioma e inglés", en: "Subtitles: only your language and English", activo: true },
+  { grupo: "Reproductor", id: "subs-apagados", texto: "Empezar cada vídeo sin subtítulos", en: "Start every video without subtitles", activo: true },
+  { grupo: "Reproductor", id: "subs-traducidos", texto: "Subtítulos: al encenderlos, traducirlos si falta tu idioma", en: "Subtitles: when turned on, translate them if your language is missing", activo: true },
+  { grupo: "Reproductor", id: "capitulos", texto: "Ocultar botón de capítulos", en: "Hide the chapters button", activo: true, improve: ["player-chaptertitle-button=true"] },
+  { grupo: "Reproductor", id: "play", texto: "Ocultar botón de reproducir", en: "Hide the play button", activo: true, improve: ["player-play-button=true"] },
+  { grupo: "Reproductor", id: "siguiente", texto: "Ocultar botones anterior y siguiente", en: "Hide the previous and next buttons", activo: true, improve: ["player-previous-button=true", "player-next-button=true"] },
+  { grupo: "Reproductor", id: "final", texto: "Ocultar la parrilla de sugerencias al terminar", en: "Hide the suggestions grid at the end", activo: true, improve: ["player-hide-endscreen"] },
+  { grupo: "Reproductor", id: "tarjetas", texto: "Ocultar tarjetas sobre el vídeo", en: "Hide cards over the video", activo: true, improve: ["player-hide-cards"] },
+  { grupo: "Reproductor", id: "promo-video", texto: "Ocultar el aviso de promoción de pago", en: "Hide the paid promotion notice", activo: true, improve: ["hide-includes-paid-promotion"] },
+  { grupo: "Reproductor", id: "botones-completa", texto: "Pantalla completa: sin like, comentarios ni compartir", en: "Full screen: no like, comments or share buttons", activo: true },
+  { grupo: "Reproductor", id: "marca", texto: "Ocultar marca de agua del canal", en: "Hide the channel watermark", activo: true },
+  { grupo: "Reproductor", id: "auto-derecho", texto: "Reproducción automática en el clic derecho", en: "Autoplay in the right-click menu", activo: true },
+  { grupo: "Reproductor", id: "subs-derecho", texto: "Subtítulos en el clic derecho", en: "Subtitles in the right-click menu", activo: true },
+  { grupo: "Reproductor", id: "cine-derecho", texto: "Modo cine en el clic derecho", en: "Theater mode in the right-click menu", activo: true },
+  { grupo: "Reproductor", id: "luz-derecho", texto: "Ajustes de luz ambiental en el clic derecho", en: "Ambient light settings in the right-click menu", activo: true },
+  { grupo: "Reproductor", id: "autoplay", texto: "Desactivar reproducción automática", en: "Turn off autoplay", activo: true, improve: ["up-next-autoplay=*"] },
+  { grupo: "Reproductor", id: "ambiente", texto: "Quitar el resplandor alrededor del vídeo", en: "Remove the glow around the video", activo: true, improve: ["ambient-lighting=*"] },
+  { grupo: "Página del vídeo", id: "clasica", texto: "Descripción debajo del vídeo y sin barra derecha", en: "Description below the video and no right rail", activo: true },
+  { grupo: "Página del vídeo", id: "visitas-descripcion", texto: "Visualizaciones y antigüedad en la descripción", en: "Views and age in the description", activo: true },
+  { grupo: "Página del vídeo", id: "texto-fijo", texto: "Título y visualizaciones: solo texto, sin clic", en: "Title and views: plain text, not clickable", activo: true },
+  { grupo: "Página del vídeo", id: "preguntar-desc", texto: "Quitar Preguntar (IA) de la descripción", en: "Remove Ask (AI) from the description", activo: true },
+  { grupo: "Página del vídeo", id: "compartir", texto: "Ocultar botón Compartir", en: "Hide the Share button", activo: true },
+  { grupo: "Página del vídeo", id: "guardar", texto: "Guardar dentro de los 3 puntos", en: "Save inside the 3 dots", activo: true },
+  { grupo: "Página del vídeo", id: "hype", texto: "Hype dentro de los 3 puntos", en: "Hype inside the 3 dots", activo: true },
+  { grupo: "Página del vídeo", id: "dislikes", texto: "Mostrar el número de dislikes", en: "Show the number of dislikes", activo: true, improve: ["return-youtube-dislike"] },
+  { grupo: "Página del vídeo", id: "unirse", texto: "Ocultar botón Unirse", en: "Hide the Join button", activo: true, improve: ["join"] },
+  { grupo: "Página del vídeo", id: "gracias", texto: "Ocultar botón Gracias", en: "Hide the Thanks button", activo: true, improve: ["hide-thanks-button"] },
+  { grupo: "Página del vídeo", id: "clip", texto: "Ocultar botón Clip", en: "Hide the Clip button", activo: true, improve: ["hide-clip-button"] },
+  { grupo: "Página del vídeo", id: "descargar", texto: "Ocultar botón Descargar", en: "Hide the Download button", activo: false, improve: ["hide-download-button"] },
+  { grupo: "Página del vídeo", id: "resumen", texto: "Ocultar resúmenes con IA", en: "Hide AI summaries", activo: true, improve: ["hide-ai-summary"] },
+  { grupo: "Página del vídeo", id: "preguntar", texto: "Ocultar botón Preguntar (IA)", en: "Hide the Ask (AI) button", activo: true, improve: ["hide-ask-button"] },
+  { grupo: "Página del vídeo", id: "tienda", texto: "Ocultar productos y entradas", en: "Hide products and tickets", activo: true, improve: ["hide-merch-shelf", "hide-suggested-action"] },
+  { grupo: "Página del vídeo", id: "relacionados", texto: "Ocultar vídeos relacionados", en: "Hide related videos", activo: false, improve: ["related-videos"] },
+  { grupo: "Página del vídeo", id: "comentarios", texto: "Ocultar comentarios", en: "Hide comments", activo: false, improve: ["comments"] },
+  { grupo: "Página del vídeo", id: "comentarios-todos", texto: "Comentarios: siempre todos, no solo los destacados", en: "Comments: always all of them, not just the top ones", activo: true },
+  { grupo: "Página del vídeo", id: "chat-completo", texto: "Chat en directo: siempre todos los mensajes", en: "Live chat: always all messages", activo: true },
+  { grupo: "Página del vídeo", id: "chat", texto: "Ocultar chat en directo", en: "Hide live chat", activo: false, improve: ["livechat"] }
 ];
 
 const VALORES_INICIALES = { encendida: true };
@@ -111,6 +113,91 @@ for (const o of OPCIONES) {
   o.improve ??= [];
   VALORES_INICIALES[o.id] = o.activo;
   OPCION.set(o.id, o);
+}
+
+/* ========== Idiomas ========== */
+// Los textos se escriben en español y aquí está cada uno en inglés. Los demás idiomas
+// se traducen del inglés con Google la primera vez y se quedan guardados.
+const INGLES = {
+  // Panel de opciones
+  "General": "General", "Portada y listas": "Home page and lists", "Menús y cabecera": "Menus and header",
+  "Reproductor": "Player", "Página del vídeo": "Video page",
+  "Abrir opciones": "Open settings", "Idioma de los ajustes": "Settings language", "Traduciendo...": "Translating...",
+  "No se ha podido traducir": "Could not translate",
+  "Ubicación de YouTube": "YouTube location", "Automática": "Automatic",
+  "Ya lo hace Improve YouTube": "Already done by Improve YouTube",
+  "Copiar ajustes de Improve YouTube": "Copy Improve YouTube settings",
+  "Copiado: ya puedes pegarlo": "Copied: you can paste it now", "Pulsa Ctrl+C para copiarlo": "Press Ctrl+C to copy it",
+  "Restaurar valores iniciales": "Restore defaults", "Cerrar": "Close",
+  // Lo que añade el script dentro de YouTube
+  "Historial": "History", "Listas de reproducción": "Playlists", "Ver más tarde": "Watch later", "Tú": "You",
+  "Suscripciones": "Subscriptions", "Más": "More", "Volver": "Back", "Guardar": "Save",
+  "Doblaje normal": "Normal dub", "Doblaje por IA": "AI dub",
+  "Traducido automáticamente": "Auto-translated", "Traducidos automáticamente": "Auto-translated",
+  "Reproducción automática": "Autoplay", "Subtítulos": "Subtitles", "Modo cine": "Theater mode", "Luz ambiental": "Ambient light",
+  "segundo": "second", "segundos": "seconds"
+};
+for (const o of OPCIONES) INGLES[o.texto] = o.en;
+
+// Los que se pueden elegir, además del español y el inglés.
+const OTROS_IDIOMAS = ("af am ar az be bg bn bs ca cs cy da de el eo et eu fa fi fil fr ga gl gu hi hr ht hu hy id is it iw ja ka kk km kn ko " +
+  "ku ky la lo lt lv mk ml mn mr ms my ne nl no pa pl ps pt ro ru si sk sl so sq sr sv sw ta te th tr uk ur uz vi yo zh-Hans zh-Hant zu").split(" ");
+
+// "es-ES" -> "es". El chino se escribe de dos maneras y no se pueden mezclar.
+function idiomaBase(codigo) {
+  if (/^zh/i.test(codigo)) return /hant|tw|hk|mo/i.test(codigo) ? "zh-Hant" : "zh-Hans";
+  const base = codigo.split("-")[0].toLowerCase();
+  return { nb: "no", he: "iw" }[base] || base;
+}
+
+// Tu idioma es el que YouTube te haya puesto: lo decide Google con tu cuenta, tu
+// navegador y tu país. El script no da por hecho ninguno.
+const REGION_YOUTUBE = document.documentElement.lang || navigator.language || "en";
+const TU_IDIOMA = idiomaBase(REGION_YOUTUBE);
+
+// El idioma del panel va aparte: inglés, hasta que elijas otro.
+let idiomaAjustes = GM_getValue("idiomaAjustes", "en");
+let traducidos = GM_getValue("textos", {});
+
+function enIdioma(texto, idioma) {
+  const ingles = INGLES[texto];
+  if (idioma === "es" || !ingles) return texto;
+  return (idioma !== "en" && traducidos[idioma]?.[ingles]) || ingles;
+}
+
+const enPanel = (texto) => enIdioma(texto, idiomaAjustes);
+const enYouTube = (texto) => enIdioma(texto, TU_IDIOMA);
+
+// Nombre de un idioma o de un país, escrito en otro idioma.
+const nombradores = new Map();
+function nombreEn(idioma, tipo, codigo) {
+  const clave = idioma + tipo;
+  try {
+    if (!nombradores.has(clave)) nombradores.set(clave, new Intl.DisplayNames([idioma], { type: tipo }));
+    const nombre = nombradores.get(clave).of(codigo);
+    return nombre[0].toLocaleUpperCase() + nombre.slice(1);
+  } catch {
+    return codigo;
+  }
+}
+
+// Pide a Google los textos que falten en ese idioma. Dice si están todos.
+async function prepararIdioma(idioma) {
+  if (idioma === "es" || idioma === "en") return true;
+  const tiene = { ...traducidos[idioma] };
+  const faltan = [...new Set(Object.values(INGLES))].filter((x) => !tiene[x]);
+  try {
+    for (let i = 0; i < faltan.length; i += 30) {
+      const tanda = faltan.slice(i, i + 30);
+      const hechos = await traducirFrases(tanda, "en", idioma);
+      tanda.forEach((x, n) => { if (hechos[n]) tiene[x] = String([hechos[n]].flat()[0]); });
+    }
+  } catch { /* se guarda lo que haya llegado; lo demás queda en inglés */ }
+  if (faltan.length) {
+    traducidos = { ...GM_getValue("textos", {}), [idioma]: tiene };
+    GM_setValue("textos", traducidos);
+  }
+  return Object.values(INGLES).every((x) => tiene[x]);
 }
 
 /* ========== Iconos ========== */
@@ -530,7 +617,7 @@ html[dark] #yl-panel { --fondo: #1d1f20; --texto: #eee; --suave: #a5a5a5; --line
 #yl-panel h2 { margin: 14px 16px 4px; font-size: 12px; font-weight: 600; color: var(--suave); }
 #yl-panel .yl-cedida { margin: 0; padding: 5px 16px; color: var(--suave); }
 #yl-panel select { max-width: 170px; padding: 4px 6px; border: 1px solid var(--linea); border-radius: 6px; background: var(--fondo); color: var(--texto); font: inherit; }
-#yl-panel .yl-ubicacion { margin-top: 8px; }
+#yl-panel .yl-principal + .yl-lista > label:first-child { margin-top: 8px; }
 #yl-panel .yl-copiar { display: block; margin: 14px 16px 6px; }
 #yl-panel .yl-copia { box-sizing: border-box; width: calc(100% - 32px); height: 90px; margin: 0 16px; }
 #yl-panel footer { display: flex; justify-content: space-between; border-top: 1px solid var(--linea); padding: 12px 16px; }
@@ -780,7 +867,7 @@ function animarShort() {
   e.visto = ahora;
 
   const rep = reproductor();
-  const suyo = rep?.getVideoData?.()?.video_id === video;
+  const suyo = !!rep?.getPlayerState && rep.getVideoData?.()?.video_id === video;
   const estado = suyo ? rep.getPlayerState() : null;
   const segundo = suyo ? rep.getCurrentTime() : 0;
   const cargado = (suyo && rep.getVideoLoadedFraction?.()) || 0;
@@ -842,8 +929,8 @@ function ponerFlecha() {
   const pagina = document.querySelector("ytd-shorts");
   if (!pagina || pagina.querySelector(".yl-volver")) return;
   const flecha = crear("button", "yl-volver");
-  flecha.setAttribute("aria-label", "Volver");
-  flecha.append(icono(TRAZOS.volver), crear("span", "yl-etiqueta", "Volver"));
+  flecha.setAttribute("aria-label", enYouTube("Volver"));
+  flecha.append(icono(TRAZOS.volver), crear("span", "yl-etiqueta", enYouTube("Volver")));
   flecha.addEventListener("click", volverDelShort);
   pagina.append(flecha);
 }
@@ -1114,7 +1201,8 @@ function irA(ruta, id) {
   app.dispatchEvent(new CustomEvent("yt-navigate", { bubbles: true, composed: true, detail }));
 }
 
-function enlace(clase, texto, trazo, ruta, id) {
+function enlace(clase, nombre, trazo, ruta, id) {
+  const texto = enYouTube(nombre);
   const a = crear("a", clase);
   a.href = ruta;
   a.setAttribute("aria-label", texto);
@@ -1146,8 +1234,12 @@ const DENTRO_DE_MAS = [
   ["Tú", "tu", "/feed/you", "FElibrary"]
 ];
 
+// "Más" se llama distinto en cada idioma: también se reconoce por lo que lleva dentro.
+const SECCION_MAS = ["#header a:is([title='Más'], [title='More'])", "#section-items a:is([href^='/gaming'], [href^='/podcasts'], [href^='/playables'], [href^='/feed/storefront'])"]
+  .map((x) => `ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer:has(${x}) #section-items`).join(", ");
+
 function ponerDentroDeMas() {
-  const lista = document.querySelector("ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer:has(#header a:is([title='Más'], [title='More'])) #section-items");
+  const lista = document.querySelector(SECCION_MAS);
   if (!lista) return;
   let filas = [...lista.querySelectorAll(".yl-sub")];
   if (filas.length !== DENTRO_DE_MAS.length) {
@@ -1589,7 +1681,13 @@ function audioOriginal() {
 }
 
 /* ---------- Engranaje: idiomas y opciones que sobran ---------- */
-const IDIOMAS = /espa[ñn]ol|spanish|ingl[eé]s|english/i;
+// Cómo puede venir escrito cada idioma: en el de YouTube, en inglés o en el suyo.
+const NOMBRES_IDIOMA = [...new Set([TU_IDIOMA, "en"])].map((codigo) => {
+  const base = codigo.split("-")[0];
+  return [codigo, [TU_IDIOMA, "en", base].map((x) => nombreEn(x, "language", base).toLowerCase())];
+});
+// Si el texto nombra tu idioma o el inglés, dice cuál.
+const idiomaEscrito = (texto) => NOMBRES_IDIOMA.find(([, nombres]) => nombres.some((x) => texto.toLowerCase().includes(x)))?.[0] || "";
 
 // Opciones que se quitan del engranaje. Las que son interruptores quedan apagadas.
 const FUERA_ENGRANAJE = /^(volumen estable|stable volume|mejora de voz|voice boost|temporizador de|sleep timer)/i;
@@ -1628,16 +1726,19 @@ function sonidoSinEfectos() {
 
 const DOBLAJES = { "dubbed": "Doblaje normal", "dubbed-auto": "Doblaje por IA" };
 
+const fichaAudio = (pista) => Object.values(pista).find((x) => x && typeof x.name === "string");
+const nombresAudio = () => Array.from(reproductor()?.getAvailableAudioTracks?.() || [], (x) => fichaAudio(x)?.name.trim()).filter(Boolean);
+
 // Escribe al lado de cada idioma si el doblaje es normal o lo ha hecho una IA.
 function marcarDoblajes(panel) {
   const doblajes = new Map();
   for (const pista of Array.from(reproductor()?.getAvailableAudioTracks?.() || [])) {
-    const ficha = Object.values(pista).find((x) => x && typeof x.name === "string");
+    const ficha = fichaAudio(pista);
     if (ficha) doblajes.set(ficha.name.trim(), DOBLAJES[datosDePista(pista).tipo]);
   }
   for (const nombre of panel.querySelectorAll(".ytp-menuitem-label")) {
     const doblaje = doblajes.get(nombre.textContent.trim());
-    if (doblaje) nombre.dataset.ylDoblaje = doblaje;
+    if (doblaje) nombre.dataset.ylDoblaje = enYouTube(doblaje);
     else delete nombre.dataset.ylDoblaje;
   }
   return doblajes;
@@ -1657,7 +1758,7 @@ function filaVerMas(panel, lista, hay) {
     mas.setAttribute("role", "menuitemradio"); // como los idiomas, para que quede alineado
     mas.setAttribute("aria-checked", false);
     mas.tabIndex = 0;
-    mas.append(crear("div", "ytp-menuitem-label", "Más"));
+    mas.append(crear("div", "ytp-menuitem-label", enYouTube("Más")));
     mas.addEventListener("click", (e) => {
       e.stopPropagation();
       if (panel.dataset.ylTodo) delete panel.dataset.ylTodo;
@@ -1680,9 +1781,9 @@ function ponerDebajo(lista, filas, abierta) {
 }
 
 // Orden de los idiomas en los dos menús: primero los que no son automáticos (ni
-// traducidos ni doblados por IA) y, a igualdad, español, inglés y los demás.
+// traducidos ni doblados por IA) y, a igualdad, tu idioma, inglés y los demás.
 function puestoIdioma(idioma, automatico) {
-  return (automatico ? 3 : 0) + ({ es: 0, en: 1 }[idioma] ?? 2);
+  return (automatico ? 3 : 0) + ({ en: 1, [TU_IDIOMA]: 0 }[idioma] ?? 2);
 }
 
 function ordenarFilas(lista, filas, puesto) {
@@ -1698,7 +1799,7 @@ function ordenarAudio(panel, doblajes) {
   const demas = [];
   for (const fila of lista.querySelectorAll(".ytp-menuitem:not(.yl-ver-mas)")) {
     const texto = fila.textContent.trim();
-    const vale = IDIOMAS.test(texto) || /original/i.test(texto) || estaMarcada(fila);
+    const vale = !!idiomaEscrito(texto) || /original/i.test(texto) || estaMarcada(fila);
     if (vale) fila.classList.remove("yl-fuera");
     else if (!doblajes.size || doblajes.has(texto)) demas.push(fila);
     else fila.classList.add("yl-fuera"); // el título "Doblaje automático": ya lo dice cada fila
@@ -1708,8 +1809,7 @@ function ordenarAudio(panel, doblajes) {
   ordenarFilas(lista, filas, (fila) => {
     if (fila.matches(".yl-ver-mas")) return 9;
     const texto = fila.textContent.trim();
-    const idioma = /espa[ñn]ol|spanish/i.test(texto) ? "es" : /ingl[eé]s|english/i.test(texto) ? "en" : "";
-    return puestoIdioma(idioma, doblajes.get(texto) === DOBLAJES["dubbed-auto"]);
+    return puestoIdioma(idiomaEscrito(texto), doblajes.get(texto) === DOBLAJES["dubbed-auto"]);
   });
   ponerDebajo(lista, demas, abierta);
 }
@@ -1728,13 +1828,17 @@ function filtrarIdiomas(menu) {
   let alto = 0;
   let ancho = false;
   marcarIdiomaSubs(menu);
+  const pistasAudio = nombresAudio();
+  const nombresSubs = pistasSubs().map((x) => x.displayName);
   for (const panel of menu.querySelectorAll(".ytp-panel")) {
     const titulo = panel.querySelector(".ytp-panel-title")?.textContent || "";
-    const esAudio = /pista de audio|audio track/i.test(titulo);
+    // En otros idiomas el título no se reconoce, pero sí las filas que hay debajo.
+    const filas = titulo ? [...panel.querySelectorAll(".ytp-menuitem-label")].map((x) => x.textContent.trim()) : [];
+    const esAudio = /pista de audio|audio track/i.test(titulo) || (pistasAudio.length > 1 && pistasAudio.every((x) => filas.includes(x)));
     const doblajes = esAudio && marcarDoblajes(panel);
     const audio = activa("idiomas-audio") && esAudio;
     const traducir = activa("idiomas-subs") && /traduc|translat/i.test(titulo);
-    const subs = /subt[ií]t/i.test(titulo) && !/traduc|translat/i.test(titulo);
+    const subs = (/subt[ií]t/i.test(titulo) && !/traduc|translat/i.test(titulo)) || (!esAudio && filas.some((x) => nombresSubs.includes(x)));
     if (subs) ordenarSubs(panel);
     if (audio) ordenarAudio(panel, doblajes);
     const principal = activa("engranaje") && !titulo && limpiarEngranaje(panel);
@@ -1743,7 +1847,7 @@ function filtrarIdiomas(menu) {
     if (!audio && !traducir && !subs && !principal) continue;
     if (audio || subs) ancho = true;
     if (traducir) {
-      for (const opcion of panel.querySelectorAll(".ytp-menuitem")) opcion.classList.toggle("yl-fuera", !IDIOMAS.test(opcion.textContent));
+      for (const opcion of panel.querySelectorAll(".ytp-menuitem")) opcion.classList.toggle("yl-fuera", !idiomaEscrito(opcion.textContent));
     }
     const lista = panel.querySelector(".ytp-panel-menu");
     if (lista) alto = lista.offsetTop + lista.offsetHeight + 8;
@@ -1775,31 +1879,20 @@ function vigilarMenus(e) {
   }
 }
 
-/* ---------- Subtítulos: español o inglés, traducidos si faltan ---------- */
-// En el menú quedan Desactivados, Español e Inglés, y los demás idiomas en "Más".
+/* ---------- Subtítulos: tu idioma o inglés, traducidos si faltan ---------- */
+// En el menú quedan Desactivados, tu idioma e Inglés, y los demás idiomas en "Más".
 // El que falte se traduce:
 // primero con el traductor de YouTube y, si no puede (en los directos no deja) o
 // falla, con el de Google, según van saliendo los subtítulos.
-const IDIOMAS_SUBS = { es: "Español", en: "Inglés" };
-// Los que se ofrecen en "Más" cuando YouTube no da su propia lista.
-const OTROS_IDIOMAS = ("af am ar az be bg bn bs ca cs cy da de el es en eo et eu fa fi fil fr ga gl gu hi hr ht hu hy id is it iw ja ka kk km kn ko " +
-  "ku ky la lo lt lv mk ml mn mr ms my ne nl no pa pl ps pt ro ru si sk sl so sq sr sv sw ta te th tr uk ur uz vi yo zh-Hans zh-Hant zu").split(" ");
-const nombresIdioma = new Intl.DisplayNames(["es"], { type: "language" });
+const nombreIdioma = (codigo) => nombreEn(TU_IDIOMA, "language", codigo);
+const IDIOMAS_SUBS = { [TU_IDIOMA]: nombreIdioma(TU_IDIOMA), en: nombreIdioma("en") };
 
-function nombreIdioma(codigo) {
-  if (IDIOMAS_SUBS[codigo]) return IDIOMAS_SUBS[codigo];
-  try {
-    const nombre = nombresIdioma.of(codigo);
-    return nombre[0].toUpperCase() + nombre.slice(1);
-  } catch {
-    return codigo;
-  }
-}
-let idiomaSubs = GM_getValue("idiomaSubs", "es"); // el último que has elegido
+let idiomaSubs = GM_getValue("idiomaSubs", TU_IDIOMA); // el último que has elegido
+if (!IDIOMAS_SUBS[idiomaSubs]) idiomaSubs = TU_IDIOMA;
 let subsAplicados = null; // vídeo en el que ya se ha puesto tu idioma
 const traduccion = { destino: null, origen: null, modo: null, desde: 0, intentos: 0 };
 
-const idiomaDe = (pista) => (pista?.languageCode || "").split("-")[0];
+const idiomaDe = (pista) => idiomaBase(pista?.languageCode || "");
 
 function pistasSubs() {
   return Array.from(reproductor()?.getOption?.("captions", "tracklist", paraYouTube({ includeAsr: true })) || []);
@@ -1840,7 +1933,7 @@ function ponerSubs(idioma) {
     if (idiomaDe(actual) !== idioma || actual.translationLanguage) ponerPista(directa);
     return;
   }
-  const origen = (idioma !== "en" && mejorPista(pistas, "en")) || mejorPista(pistas, "es") || pistas[0];
+  const origen = (idioma !== "en" && mejorPista(pistas, "en")) || mejorPista(pistas, TU_IDIOMA) || pistas[0];
   Object.assign(traduccion, { destino: idioma, origen: JSON.parse(JSON.stringify(origen)), modo: "youtube", desde: Date.now(), intentos: 1 });
   if (origen.is_translateable) ponerPista(origen, idioma);
   else usarTraductor();
@@ -1924,7 +2017,7 @@ function filaTraducida(idioma, nota) {
   fila.append(nombre);
   fila.addEventListener("click", (e) => {
     e.stopPropagation();
-    // Los de "Más" valen para este vídeo; el que se recuerda es español o inglés.
+    // Los de "Más" valen para este vídeo; el que se recuerda es el tuyo o inglés.
     if (IDIOMAS_SUBS[idioma]) recordarIdiomaSubs(idioma);
     ponerSubs(idioma);
     document.querySelector("#movie_player .ytp-settings-button")?.click(); // cierra el menú
@@ -1959,7 +2052,7 @@ function ordenarSubs(panel) {
     fila.classList.toggle("yl-fuera", !vale);
   }
 
-  // Español, inglés y, si has elegido otro en "Más", también ese.
+  // Tu idioma, inglés y, si has elegido otro en "Más", también ese.
   const arriba = Object.keys(IDIOMAS_SUBS).filter((idioma) => !mejorPista(pistas, idioma));
   if (traduccion.destino && !arriba.includes(traduccion.destino)) arriba.push(traduccion.destino);
   for (const fila of lista.querySelectorAll(".yl-traducido:not(.yl-extra)")) {
@@ -1968,7 +2061,7 @@ function ordenarSubs(panel) {
   for (const idioma of traducir ? arriba : []) {
     let fila = lista.querySelector(`.yl-traducido:not(.yl-extra)[data-idioma="${idioma}"]`);
     if (!fila) {
-      fila = filaTraducida(idioma, "Traducido automáticamente");
+      fila = filaTraducida(idioma, enYouTube("Traducido automáticamente"));
       const mas = lista.querySelector(".yl-ver-mas");
       const ultima = [...lista.children].filter((x) => !x.matches(".yl-fuera")).pop();
       if (mas) mas.before(fila);
@@ -2006,11 +2099,11 @@ function ponerTraducibles(lista, pistas, abierta) {
   const deYouTube = Array.from(reproductor().getOption("captions", "translationLanguages") || [], (x) => x.languageCode);
   const titulo = crear("div", "ytp-menuitem yl-titulo");
   titulo.setAttribute("role", "menuitemradio");
-  titulo.append(crear("div", "ytp-menuitem-label", "Traducidos automáticamente"));
-  const filas = (deYouTube.length ? deYouTube : OTROS_IDIOMAS)
-    .filter((codigo) => !IDIOMAS_SUBS[codigo] && !mejorPista(pistas, codigo.split("-")[0]))
+  titulo.append(crear("div", "ytp-menuitem-label", enYouTube("Traducidos automáticamente")));
+  const filas = (deYouTube.length ? deYouTube : ["es", ...OTROS_IDIOMAS])
+    .filter((codigo) => !IDIOMAS_SUBS[codigo] && !mejorPista(pistas, idiomaBase(codigo)))
     .map((codigo) => [codigo, nombreIdioma(codigo)])
-    .sort((a, b) => a[1].localeCompare(b[1], "es"))
+    .sort((a, b) => a[1].localeCompare(b[1], TU_IDIOMA))
     .map(([codigo]) => {
       const fila = filaTraducida(codigo);
       fila.classList.add("yl-extra");
@@ -2088,8 +2181,8 @@ function cortarFrases(t) {
 }
 
 async function traducirFrases(frases, de, a) {
-  const destino = { "zh-Hans": "zh-CN", "zh-Hant": "zh-TW" }[a] || a;
-  const pregunta = new URLSearchParams({ client: "dict-chrome-ex", sl: de, tl: destino });
+  const deGoogle = (codigo) => ({ "zh-Hans": "zh-CN", "zh-Hant": "zh-TW" }[codigo] || codigo);
+  const pregunta = new URLSearchParams({ client: "dict-chrome-ex", sl: deGoogle(de), tl: deGoogle(a) });
   for (const frase of frases) pregunta.append("q", frase);
   const respuesta = await fetch("https://clients5.google.com/translate_a/t?" + pregunta);
   if (!respuesta.ok) throw new Error("sin traducción");
@@ -2255,7 +2348,7 @@ function completarMenu(menu) {
   const auto = activa("auto-derecho") && document.querySelector("#movie_player .ytp-autonav-toggle-button");
   if (auto) {
     const encendida = () => auto.getAttribute("aria-checked") === "true";
-    nuevas.push(opcionMenu("Reproducción automática", "reproducir", encendida(), () => {
+    nuevas.push(opcionMenu(enYouTube("Reproducción automática"), "reproducir", encendida(), () => {
       const antes = encendida();
       auto.click();
       guardar({ autoplay: antes }); // recuerda la elección para los demás vídeos
@@ -2264,15 +2357,15 @@ function completarMenu(menu) {
   const subs = activa("subs-derecho") && document.querySelector("#movie_player .ytp-subtitles-button");
   const respuesta = subs && reproductor().getPlayerResponse();
   if (subs && respuesta && respuesta.captions) {
-    nuevas.push(opcionMenu("Subtítulos", "subtitulos", subs.getAttribute("aria-pressed") === "true", () => subs.click()));
+    nuevas.push(opcionMenu(enYouTube("Subtítulos"), "subtitulos", subs.getAttribute("aria-pressed") === "true", () => subs.click()));
   }
   const cine = activa("cine-derecho") && !document.fullscreenElement && document.querySelector("#movie_player .ytp-size-button");
   if (cine) {
     const puesto = !!document.querySelector("ytd-watch-flexy[theater]");
-    nuevas.push(opcionMenu("Modo cine", "cine", puesto, () => cine.click()));
+    nuevas.push(opcionMenu(enYouTube("Modo cine"), "cine", puesto, () => cine.click()));
   }
   const luz = activa("luz-derecho") && document.querySelector("#movie_player .ytp-ambientlight-settings-button");
-  if (luz) nuevas.push(opcionMenu("Luz ambiental", "luz", null, () => luz.click()));
+  if (luz) nuevas.push(opcionMenu(enYouTube("Luz ambiental"), "luz", null, () => luz.click()));
   if (!nuevas.length) return;
   // Primero Bucle, después Copiar URL del vídeo y luego todo lo demás.
   const buscar = (patron) => [...lista.children].find((x) => patron.test(x.textContent.trim()));
@@ -2362,7 +2455,7 @@ function mostrarSalto(etiqueta) {
     caja.append(aviso);
   }
   aviso.classList.toggle("yl-atras", sentido < 0);
-  aviso.lastChild.textContent = suma + (suma === 1 ? " segundo" : " segundos");
+  aviso.lastChild.textContent = suma + " " + enYouTube(suma === 1 ? "segundo" : "segundos");
   aviso.classList.add("yl-visible");
   clearTimeout(tareaSalto);
   tareaSalto = setTimeout(() => aviso.classList.remove("yl-visible"), 900);
@@ -2550,7 +2643,7 @@ function alAbrirMas(e) {
     if (!menu) return false;
     const filas = extras.map(([texto, trazo, boton]) => {
       const fila = crear("div", "yl-fila");
-      fila.append(icono(TRAZOS[trazo]), texto);
+      fila.append(icono(TRAZOS[trazo]), enYouTube(texto));
       fila.setAttribute("role", "menuitem");
       fila.tabIndex = 0;
       fila.addEventListener("click", (ev) => {
@@ -2589,7 +2682,7 @@ let dislikesDe = { video: null, total: null };
 function abreviar(n) {
   const [divisor, letra] = n >= 1e6 ? [1e6, " M"] : n >= 1e3 ? [1e3, " K"] : [1, ""];
   const valor = n / divisor;
-  return (divisor > 1 && valor < 100 ? Math.floor(valor * 10) / 10 : Math.floor(valor)).toLocaleString("es") + letra;
+  return (divisor > 1 && valor < 100 ? Math.floor(valor * 10) / 10 : Math.floor(valor)).toLocaleString(REGION_YOUTUBE) + letra;
 }
 
 function pintarDislikes() {
@@ -2757,6 +2850,17 @@ function ubicacionActual() {
   return leerPref().get("gl") || leerCookie("s_gl") || "";
 }
 
+// De normal la decide Google según dónde estés. Las versiones anteriores podían haber
+// dejado un país puesto: se quita una vez y vuelve a ser automática.
+function ubicacionDeGoogle() {
+  if (GM_getValue("ubicacionLibre", false)) return;
+  GM_setValue("ubicacionLibre", true);
+  const pref = leerPref();
+  if (!GM_getValue("ajustes", null) || !pref.has("gl")) return;
+  pref.delete("gl");
+  guardarPref(pref);
+}
+
 // Es el mismo ajuste que "Ubicación" en el menú de la cuenta.
 function cambiarUbicacion(pais) {
   const pref = leerPref();
@@ -2767,17 +2871,46 @@ function cambiarUbicacion(pais) {
   location.reload();
 }
 
-function filaUbicacion() {
-  const nombres = new Intl.DisplayNames(["es"], { type: "region" });
-  const fila = crear("label", "yl-ubicacion", "Ubicación de YouTube");
+function filaLista(texto, opciones, valor, alElegir) {
+  const fila = crear("label", "", enPanel(texto));
   const lista = crear("select");
-  const opcion = (valor, texto) => { const o = crear("option", "", texto); o.value = valor; lista.append(o); };
-  opcion("", "Automática");
-  PAISES.map((c) => [c, nombres.of(c)]).sort((a, b) => a[1].localeCompare(b[1], "es")).forEach(([c, n]) => opcion(c, n));
-  lista.value = ubicacionActual();
-  lista.addEventListener("change", () => cambiarUbicacion(lista.value));
+  for (const [codigo, nombre] of opciones) {
+    const opcion = crear("option", "", nombre);
+    opcion.value = codigo;
+    lista.append(opcion);
+  }
+  lista.value = valor;
+  lista.addEventListener("change", () => alElegir(lista.value, lista));
   fila.append(lista);
   return fila;
+}
+
+function filaUbicacion() {
+  const paises = PAISES.map((c) => [c, nombreEn(idiomaAjustes, "region", c)]).sort((a, b) => a[1].localeCompare(b[1], idiomaAjustes));
+  return filaLista("Ubicación de YouTube", [["", enPanel("Automática")], ...paises], ubicacionActual(), cambiarUbicacion);
+}
+
+/* ---------- Idioma del panel ---------- */
+// Cada idioma sale con su propio nombre, para que lo encuentre quien lo habla.
+function filaIdioma() {
+  const idiomas = ["es", ...OTROS_IDIOMAS].map((c) => [c, nombreEn(c, "language", c)]).sort((a, b) => a[1].localeCompare(b[1], "en"));
+  return filaLista("Idioma de los ajustes", [["en", "English"], ...idiomas], idiomaAjustes, async (idioma, lista) => {
+    const aviso = crear("p", "yl-cedida", enPanel("Traduciendo..."));
+    lista.disabled = true;
+    lista.parentElement.after(aviso);
+    const bien = await prepararIdioma(idioma);
+    if (!bien && !traducidos[idioma]?.[INGLES.Cerrar]) { // no ha llegado casi nada
+      aviso.textContent = enPanel("No se ha podido traducir");
+      lista.value = idiomaAjustes;
+      lista.disabled = false;
+      return;
+    }
+    idiomaAjustes = idioma;
+    GM_setValue("idiomaAjustes", idioma);
+    if (!lista.isConnected) return; // has cerrado el panel mientras tanto
+    document.getElementById("yl-panel").remove();
+    abrirPanel();
+  });
 }
 
 /* ---------- Copiar ajustes de Improve YouTube ---------- */
@@ -2792,17 +2925,17 @@ function ajustesDeImprove() {
 
 async function copiarAjustes(boton) {
   const lista = ajustesDeImprove();
-  const texto = "Ajustes de Improve YouTube (" + lista.length + ")\n" + lista.join("\n");
+  const texto = "Improve YouTube settings (" + lista.length + ")\n" + lista.join("\n");
   try {
     await navigator.clipboard.writeText(texto);
-    boton.textContent = "Copiado: ya puedes pegarlo";
+    boton.textContent = enPanel("Copiado: ya puedes pegarlo");
   } catch {
     const caja = crear("textarea", "yl-copia");
     caja.value = texto;
     boton.after(caja);
     caja.focus();
     caja.select();
-    boton.textContent = "Pulsa Ctrl+C para copiarlo";
+    boton.textContent = enPanel("Pulsa Ctrl+C para copiarlo");
   }
 }
 
@@ -2811,6 +2944,8 @@ function abrirPanel() {
   if (document.getElementById("yl-panel")) return;
   const panel = crear("dialog");
   panel.id = "yl-panel";
+  panel.lang = idiomaAjustes;
+  panel.dir = /^(ar|fa|iw|ps|ur)$/.test(idiomaAjustes) ? "rtl" : "ltr";
   const lista = crear("div", "yl-lista");
   const casillas = {};
 
@@ -2832,29 +2967,29 @@ function abrirPanel() {
     lista.classList.toggle("yl-apagada", !ajustes.encendida);
   };
 
-  lista.append(filaUbicacion());
+  lista.append(filaIdioma(), filaUbicacion());
   let grupo = "";
   const cedidas = OPCIONES.filter(loHaceImprove);
   for (const o of OPCIONES) {
     if (cedidas.includes(o)) continue;
-    if (o.grupo !== grupo) lista.append(crear("h2", "", (grupo = o.grupo)));
-    lista.append(fila(o.id, o.texto));
+    if (o.grupo !== grupo) lista.append(crear("h2", "", enPanel(grupo = o.grupo)));
+    lista.append(fila(o.id, enPanel(o.texto)));
   }
 
   if (cedidas.length) {
-    lista.append(crear("h2", "", "Ya lo hace Improve YouTube"));
-    for (const o of cedidas) lista.append(crear("p", "yl-cedida", o.texto));
+    lista.append(crear("h2", "", enPanel("Ya lo hace Improve YouTube")));
+    for (const o of cedidas) lista.append(crear("p", "yl-cedida", enPanel(o.texto)));
   }
 
   if (ajustesDeImprove().length) {
-    const copiar = crear("button", "yl-copiar", "Copiar ajustes de Improve YouTube");
+    const copiar = crear("button", "yl-copiar", enPanel("Copiar ajustes de Improve YouTube"));
     copiar.addEventListener("click", () => copiarAjustes(copiar));
     lista.append(copiar);
   }
 
   const pie = crear("footer");
-  const restaurar = crear("button", "", "Restaurar valores iniciales");
-  const cerrar = crear("button", "", "Cerrar");
+  const restaurar = crear("button", "", enPanel("Restaurar valores iniciales"));
+  const cerrar = crear("button", "", enPanel("Cerrar"));
   restaurar.addEventListener("click", () => { guardar(VALORES_INICIALES); pintar(); });
   cerrar.addEventListener("click", () => panel.close());
   pie.append(restaurar, cerrar);
@@ -2904,7 +3039,7 @@ function cadaPoco() {
 }
 
 GM_addStyle(CSS_LIMPIEZA + CSS_PANEL);
-GM_registerMenuCommand("Abrir opciones", abrirPanel);
+GM_registerMenuCommand(enPanel("Abrir opciones"), abrirPanel);
 
 // Clics. El orden importa: los de "window" pasan antes que los de "document".
 escuchar(window, "click", bloquearClicTexto);
@@ -2957,6 +3092,7 @@ new MutationObserver(aplicar).observe(document.documentElement, {
 
 if (typeof PerformanceObserver === "function") new PerformanceObserver(alPedirTraduccion).observe({ type: "resource" });
 
+ubicacionDeGoogle();
 oscuroDirecto();
 vigilarCookies();
 vigilarDatos();
@@ -2965,4 +3101,5 @@ cineAlEntrar();
 aplicar();
 recogerAlCargar();
 esperar(menuListo, 200, 50);
+prepararIdioma(TU_IDIOMA); // para lo que añade el script; en español e inglés no pide nada
 })();
