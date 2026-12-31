@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.22
+// @version      1.5.23
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -748,6 +748,8 @@ html[data-yl~="dislikes"] dislike-button-view-model button:has(.yl-dislikes) { w
   background: #616161; color: #fff; font: 400 12px/18px Roboto, Arial, sans-serif; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s;
 }
 .yl-lateral:is(:hover, :focus-visible) .yl-etiqueta { opacity: .9; }
+/* La de YouTube a veces se quedaba puesta: solo se ve con el ratón (o el teclado) encima */
+ytd-mini-guide-entry-renderer:not(:hover, :has(:focus-visible)) tp-yt-paper-tooltip { display: none !important; }
 .yl-guia, .yl-sub { display: flex; align-items: center; gap: 24px; box-sizing: border-box; width: 100%; height: 40px; margin-bottom: 2px; padding: 0 12px; border-radius: 20px; font: 400 14px/20px Roboto, Arial, sans-serif; }
 :is(.yl-guia, .yl-sub) { width: calc(100% - 12px); } /* como las filas de YouTube */
 :is(.yl-guia, .yl-sub) svg { flex: none; }
