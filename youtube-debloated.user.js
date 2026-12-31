@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.14
+// @version      1.5.15
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -283,8 +283,8 @@ const CSS_LIMPIEZA = `
 /* Si YouTube cambia algo y reaparece, se corrige aquí. */
 
 /* ---------- Colores, en claro y en oscuro ---------- */
-html { --yl-texto: #0f0f0f; --yl-gris: #606060; --yl-hover: rgba(0, 0, 0, .06); }
-html[dark] { --yl-texto: #f1f1f1; --yl-gris: #aaa; --yl-hover: rgba(255, 255, 255, .1); }
+html { --yl-texto: #0f0f0f; --yl-gris: #606060; --yl-hover: rgba(0, 0, 0, .06); --yl-flecha: rgba(0, 0, 0, .1); }
+html[dark] { --yl-texto: #f1f1f1; --yl-gris: #aaa; --yl-hover: rgba(255, 255, 255, .1); --yl-flecha: rgba(255, 255, 255, .2); }
 
 /* En oscuro, sin nada claro mientras carga: ni el fondo ni los círculos de arriba */
 html[data-yl~="oscuro-directo"][dark] { background-color: #0f0f0f; }
@@ -689,15 +689,19 @@ html[data-yl~="dislikes"] dislike-button-view-model button:has(.yl-dislikes) { w
 }
 .yl-lateral:is(:hover, :focus-visible) .yl-etiqueta { opacity: .9; }
 .yl-guia, .yl-sub { display: flex; align-items: center; gap: 24px; box-sizing: border-box; width: 100%; height: 40px; margin-bottom: 2px; padding: 0 12px; border-radius: 20px; font: 400 14px/20px Roboto, Arial, sans-serif; }
-.yl-sub { width: calc(100% - 12px); }
+:is(.yl-guia, .yl-sub) { width: calc(100% - 12px); } /* como las filas de YouTube */
 :is(.yl-guia, .yl-sub) svg { flex: none; }
 :is(.yl-guia, .yl-sub) span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Al abrir y cerrar el menú, la misma animación que las filas de YouTube: se usan
    sus propios valores, así van siempre a la vez */
 .yl-guia { max-width: var(--ytd-guide-collapse-entry-max-width, 100%); }
 .yl-guia span, .yl-sub { opacity: var(--ytd-guide-collapse-label-opacity, 1); transition: opacity var(--ytd-guide-collapse-label-transition, 0s); }
-/* Las flechas de los desplegables, como en "Más": sin círculo propio, se ilumina la fila entera */
-html[data-yl~="menu-ordenado"] ytd-guide-collapsible-section-entry-renderer[is-collapsible] #expander-collapser-button { pointer-events: none !important; background: none !important; box-shadow: none !important; }
+/* Las flechas de los desplegables, todas iguales: se ilumina la fila y, encima de la flecha, un círculo */
+html[data-yl~="menu-ordenado"] ytd-guide-collapsible-section-entry-renderer[is-collapsible] #expander-collapser-button { pointer-events: none !important; border-radius: 50% !important; background: transparent !important; box-shadow: 0 0 0 4px transparent !important; transition: opacity var(--ytd-guide-collapse-label-transition, 0s), background-color .1s, box-shadow .1s !important; }
+html[data-yl~="menu-ordenado"] ytd-guide-collapsible-section-entry-renderer[is-collapsible][data-yl-encima] #header:hover #expander-collapser-button { background: var(--yl-flecha) !important; box-shadow: 0 0 0 4px var(--yl-flecha) !important; }
+/* Un desplegable que no has abierto tú no se ve nunca, ni mientras se pliega */
+html[data-yl~="recoger"] ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer[is-collapsible]:not([data-yl-abierto]) #section-items-wrapper { display: none !important; }
+html[data-yl~="recoger"] ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer[is-collapsible]:not([data-yl-abierto]) #expander-collapser-icon { transform: rotate(180deg) !important; transition: none !important; }
 /* La primera vez que se abre, el menú no se ve hasta que está ordenado */
 ytd-guide-renderer #sections { transition: opacity .15s linear; }
 html.yl-menu-nuevo ytd-guide-renderer #sections { opacity: 0; }
@@ -1793,7 +1797,7 @@ function estrenarMenu() {
   const ensenar = () => raiz.classList.remove("yl-menu-nuevo");
   const ordenar = () => {
     barraIzquierda();
-    if (activa("recoger") && !desplegableTocado) cerrarDesplegables();
+    if (activa("recoger")) cerrarDesplegables();
     if (!menu.querySelector("ytd-guide-entry-renderer")) return;
     clearTimeout(quieto);
     quieto = setTimeout(ensenar, 120);
@@ -1924,58 +1928,85 @@ function guardarMenuCerrado() {
   guardarPref(pref);
 }
 
-function cerrarDesplegables() {
-  const secciones = [...document.querySelectorAll("ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer")].map(real);
-  for (const seccion of secciones) if (seccion.isExpanded) seccion.isExpanded = false;
+// Los desplegables que abres tú llevan la marca data-yl-abierto hasta que se cierra el menú.
+const DESPLEGABLE = "ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer";
+let desplegablesVigilados = null;
+
+function cerrarDesplegables(olvidar) {
+  const secciones = document.querySelectorAll(DESPLEGABLE);
+  for (const seccion of secciones) {
+    if (olvidar) seccion.removeAttribute("data-yl-abierto");
+    if (!seccion.hasAttribute("data-yl-abierto") && real(seccion).isExpanded) real(seccion).isExpanded = false;
+  }
   return secciones.length > 0;
 }
 
-let desplegableTocado = false; // lo has abierto tú, desde que se abrió el menú
-let desplegablesVigilados = null;
+// La flecha no recibe el ratón, para que brille la fila: se mira si está encima.
+const FLECHAS_IGUALES = "ytd-guide-collapsible-section-entry-renderer[is-collapsible] #header";
+let conCirculo = null;
+let repasoCirculo = null;
 
-// En "Suscripciones" la fila lleva a la página y la flecha despliega. La flecha ya no
-// recibe el ratón (para que brille la fila), así que se mira si has pulsado encima.
+function sobreFlecha(e, fila) {
+  const sitio = fila && fila.querySelector("#expander-collapser-button")?.getBoundingClientRect();
+  return !!sitio?.width && e.clientX >= sitio.left - 8 && e.clientX <= sitio.right + 8;
+}
+
+function circuloFlecha(e) {
+  // Con el ratón quieto, el menú puede aparecer debajo: se repasa cuando termina de salir.
+  clearTimeout(repasoCirculo);
+  if (e.type === "mouseover" && e.target.closest?.(FLECHAS_IGUALES)) repasoCirculo = setTimeout(() => ponerCirculo(e), 250);
+  ponerCirculo(e);
+}
+
+function ponerCirculo(e) {
+  const fila = e.target.closest?.(FLECHAS_IGUALES);
+  const seccion = sobreFlecha(e, fila) ? fila.parentElement : null;
+  if (seccion === conCirculo) return;
+  if (conCirculo) conCirculo.removeAttribute("data-yl-encima");
+  if (seccion) seccion.setAttribute("data-yl-encima", "");
+  conCirculo = seccion;
+}
+
+// En "Suscripciones" la fila lleva a la página y la flecha despliega.
 function alPulsarFlecha(e) {
-  const fila = e.isTrusted && e.detail && activa("menu-ordenado")
-    && dentroDe(e, "ytd-guide-collapsible-section-entry-renderer[is-collapsible]:not([has-header-toggle-section]) #header");
-  const flecha = fila && fila.querySelector("#expander-collapser-button");
-  if (!flecha) return;
-  const sitio = flecha.getBoundingClientRect();
-  if (!sitio.width || e.clientX < sitio.left - 8 || e.clientX > sitio.right + 8) return;
+  if (!e.isTrusted || !e.detail || !activa("menu-ordenado")) return;
+  const fila = dentroDe(e, FLECHAS_IGUALES);
+  if (!fila || fila.parentElement.hasAttribute("has-header-toggle-section") || !sobreFlecha(e, fila)) return;
   e.preventDefault();
   e.stopImmediatePropagation();
   if (e.type !== "click") return; // el botón central no abre nada
-  desplegableTocado = true;
-  flecha.click();
+  fila.parentElement.setAttribute("data-yl-abierto", "");
+  fila.querySelector("#expander-collapser-button").click();
 }
 
 // YouTube los recuerda abiertos de una vez para otra y a veces los abre solo. Cada vez
-// que se abre el menú salen cerrados, y mientras no pulses uno se quedan así.
+// que se abre el menú salen cerrados, y mientras no pulses uno se quedan así. Si rehace
+// el menú, lo que añade el script se vuelve a poner antes de que se vea.
 function recogerDesplegables() {
   const menu = document.querySelector("tp-yt-app-drawer#guide");
-  if (!menu || !activa("recoger")) return false;
+  if (!menu) return false;
   if (menu === desplegablesVigilados) return true;
   desplegablesVigilados = menu;
   let abierto = menu.hasAttribute("opened");
-  const mirar = () => {
+  const mirar = (cambios) => {
+    if (cambios.some((c) => c.type === "childList" || c.attributeName === "href")) barraIzquierda();
     if (!activa("recoger")) return;
     const ahora = menu.hasAttribute("opened");
     if (ahora !== abierto) {
       abierto = ahora;
-      desplegableTocado = false;
       // Al cerrarse, cuando ya no se ve: si no, se vería cómo se pliegan.
-      if (!ahora) return void setTimeout(() => { if (!menu.hasAttribute("opened")) cerrarDesplegables(); }, 400);
-    }
-    if (abierto && !desplegableTocado) cerrarDesplegables();
+      if (!ahora) return void setTimeout(() => { if (!menu.hasAttribute("opened")) cerrarDesplegables(true); }, 400);
+      cerrarDesplegables(true);
+    } else cerrarDesplegables();
   };
-  new MutationObserver(mirar).observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ["opened", "is-expanded"] });
-  cerrarDesplegables();
+  new MutationObserver(mirar).observe(menu, { childList: true, subtree: true, attributes: true, attributeFilter: ["opened", "is-expanded", "href"] });
+  if (activa("recoger")) cerrarDesplegables();
   return true;
 }
 
 function recogerAlCargar() {
-  if (!activa("recoger")) return;
   esperar(recogerDesplegables, 200, 50);
+  if (!activa("recoger")) return;
   // Si el script ha llegado tarde y el menú ya está abierto, se cierra.
   esperar(() => {
     if (menuTocado || document.querySelector("ytd-app[mini-guide-visible]")) return true;
@@ -1993,7 +2024,7 @@ function alTocarMenu(e) {
   if (abre && !menuListo()) esperar(menuListo, 80, 25);
   if (!e.isTrusted) return; // lo ha pulsado el script, no tú
   if (abre) menuTocado = true;
-  if (dentroDe(e, "ytd-guide-collapsible-section-entry-renderer #header")) desplegableTocado = true;
+  dentroDe(e, "ytd-guide-collapsible-section-entry-renderer #header")?.parentElement.setAttribute("data-yl-abierto", "");
 }
 
 /* ---------- Cierre automático ---------- */
@@ -3894,6 +3925,7 @@ escuchar(document, "click", alAbrirMas);
 escuchar(document, "mouseover focusin click", alSenalarMas);
 escuchar(document, "mouseover", brilloEntero);
 escuchar(document, "click auxclick", alPulsarFlecha);
+escuchar(document, "mousemove mouseover", circuloFlecha);
 escuchar(document, "click", alTocarMenu);
 escuchar(document, "click", alElegirCalidad);
 escuchar(document, "click", alElegirSubs);
