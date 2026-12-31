@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.1
+// @version      1.5.2
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -306,6 +306,8 @@ html[data-yl~="shorts-relacionados"] #related ytd-reel-shelf-renderer {
   display: none !important;
 }
 
+/* La velocidad 3.0 solo se quita si es un anuncio de Premium; con Premium no lleva la "P" */
+html[data-yl~="promos"] .ytp-variable-speed-panel-preset-button-wrapper:has(.ytp-variable-speed-panel-premium-upsell-icon),
 html[data-yl~="promos"] :is(.yl-premium, .yl-promo, .yl-destacado),
 html[data-yl~="promos"] ytd-browse yt-page-header-view-model :is(button, a):is([aria-label*="Premium"], [href^="/premium"]),
 html[data-yl~="promos"] :is(
