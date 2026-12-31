@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.17
+// @version      1.5.18
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -388,8 +388,12 @@ html[data-yl~="portada"] ytd-browse[page-subtype="home"] ytd-rich-grid-renderer 
   display: none !important;
 }
 
-/* Recupera el hueco reservado para la barra de categorías */
-html[data-yl~="chips"] #frosted-glass.with-chipbar { height: 56px !important; }
+/* Recupera el hueco reservado para la barra de categorías, también mientras carga: si no,
+   una franja tapa la parte de arriba de los vídeos */
+html[data-yl~="chips"] #frosted-glass:is(.with-chipbar, .loading-with-chipbar) { height: 56px !important; }
+/* Y en el esqueleto, que la dibuja con dos líneas. Los huecos quedan donde luego van los vídeos */
+html[data-yl~="chips"] #home-page-skeleton #home-chips { display: none !important; }
+html[data-yl~="chips"] #home-page-skeleton #home-container-media { margin-top: 24px !important; }
 
 /* Botones que salen sobre la miniatura al pasar el ratón (siguen en los tres puntos) */
 html[data-yl~="botones-miniatura"] :is(yt-thumbnail-hover-overlay-toggle-actions-view-model, ytd-thumbnail-overlay-toggle-button-renderer) { display: none !important; }
@@ -545,6 +549,14 @@ html:not([data-yl~="salto-clasico"]) .yl-gran-salto { display: none !important; 
 .ytp-settings-menu.yl-corto .ytp-popup-content,
 .ytp-settings-menu .ytp-panel.yl-corto { height: var(--yl-alto) !important; }
 .ytp-settings-menu .ytp-panel.yl-corto { overflow: hidden !important; }
+/* Al pasar de un apartado a otro: el menú crece o encoge y todas las filas salen a la vez */
+.ytp-settings-menu.yl-cambio,
+.ytp-settings-menu.yl-cambio .ytp-popup-content { width: var(--yl-anchura) !important; min-width: 0 !important; }
+.ytp-settings-menu.yl-cambio.yl-moviendo,
+.ytp-settings-menu.yl-cambio.yl-moviendo .ytp-popup-content { transition: width .2s cubic-bezier(.2, 0, 0, 1), height .2s cubic-bezier(.2, 0, 0, 1) !important; }
+.ytp-settings-menu.yl-cambio .ytp-panel { transform: none !important; transition: opacity .07s linear !important; }
+.ytp-settings-menu.yl-cambio .ytp-panel:not(.yl-entra) { opacity: 0 !important; }
+.ytp-settings-menu.yl-cambio .ytp-panel.yl-entra { animation: yl-aparecer .14s linear .08s backwards; }
 .ytp-settings-menu .ytp-panel.yl-corto .ytp-panel-menu { height: auto !important; }
 /* Con "Más" abierto la lista es larga: se desplaza */
 .ytp-settings-menu .ytp-panel.yl-corto.yl-largo { overflow-y: auto !important; }
@@ -2567,7 +2579,11 @@ function filtrarIdiomas(menu) {
   marcarIdiomaSubs(menu);
   const pistasAudio = nombresAudio();
   const nombresSubs = pistasSubs().map((x) => x.displayName);
-  for (const panel of menu.querySelectorAll(".ytp-panel")) {
+  // Lo más alto que lo pone YouTube, para que no se salga del vídeo.
+  const tope = Math.max(180, (document.getElementById("movie_player")?.offsetHeight || 0) - 162);
+  const paneles = [...menu.querySelectorAll(".ytp-panel")];
+  const altos = new Map(); // los que mide el script
+  for (const panel of paneles) {
     const titulo = panel.querySelector(".ytp-panel-title")?.textContent || "";
     // En otros idiomas el título no se reconoce, pero sí las filas que hay debajo.
     const filas = titulo ? [...panel.querySelectorAll(".ytp-menuitem-label")].map((x) => x.textContent.trim()) : [];
@@ -2584,23 +2600,56 @@ function filtrarIdiomas(menu) {
     panel.classList.toggle("yl-corto", audio || traducir || subs || principal);
     panel.classList.toggle("yl-largo", (audio || subs) && !!panel.dataset.ylTodo);
     if (!audio && !traducir && !subs && !principal) continue;
-    if (audio || subs) ancho = true;
+    if (audio || subs) ancho = panel === paneles.at(-1);
     if (traducir) {
       for (const opcion of panel.querySelectorAll(".ytp-menuitem")) opcion.classList.toggle("yl-fuera", !idiomaEscrito(opcion.textContent));
     }
     const lista = panel.querySelector(".ytp-panel-menu");
-    if (lista) alto = lista.offsetTop + lista.offsetHeight + 8;
+    if (!lista) continue;
+    alto = Math.min(lista.offsetTop + lista.offsetHeight + 8, tope);
+    panel.style.setProperty("--yl-alto", alto + "px");
+    altos.set(panel, alto);
   }
-  // Lo más alto que lo pone YouTube, para que no se salga del vídeo.
-  const tope = Math.max(180, (document.getElementById("movie_player")?.offsetHeight || 0) - 162);
-  if (alto) menu.style.setProperty("--yl-alto", Math.min(alto, tope) + "px");
+  if (alto) menu.style.setProperty("--yl-alto", alto + "px");
   menu.classList.toggle("yl-corto", alto > 0);
   menu.classList.toggle("yl-ancho", ancho);
+  cambiarApartado(menu, paneles, altos, ancho);
+}
+
+// Mientras se pasa de un apartado a otro hay dos a la vez, y el nuevo es el último. El
+// menú va desde el tamaño que tenía hasta el del nuevo.
+let medidaMenu = null; // tamaño justo antes de pulsar
+let panelEntrando = null;
+
+function cambiarApartado(menu, paneles, altos, ancho) {
+  const entra = paneles.length > 1 ? paneles.at(-1) : null;
+  for (const panel of paneles) panel.classList.toggle("yl-entra", panel === entra);
+  if (!entra) {
+    panelEntrando = null;
+    menu.classList.remove("yl-cambio", "yl-moviendo");
+    return;
+  }
+  const poner = (alto, anchura) => {
+    menu.style.setProperty("--yl-alto", alto + "px");
+    menu.style.setProperty("--yl-anchura", anchura + "px");
+  };
+  menu.classList.add("yl-corto", "yl-cambio");
+  if (panelEntrando !== entra) {
+    panelEntrando = entra;
+    menu.classList.remove("yl-moviendo");
+    if (medidaMenu) poner(medidaMenu.alto, medidaMenu.ancho);
+    void menu.offsetHeight; // que el navegador tome este tamaño como punto de partida
+    menu.classList.add("yl-moviendo");
+  }
+  poner(altos.get(entra) || parseFloat(entra.style.height) || entra.offsetHeight,
+    Math.max(parseFloat(entra.style.width) || entra.offsetWidth, ancho && altos.has(entra) ? 330 : 0));
 }
 
 // Antes de cambiar de panel se quita la altura forzada, para que el
 // reproductor mida bien el siguiente; después se vuelve a aplicar.
 function soltarAltura(e) {
+  const abierto = dentroDe(e, ".ytp-settings-menu");
+  if (abierto?.offsetHeight) medidaMenu = { alto: abierto.offsetHeight, ancho: abierto.offsetWidth };
   const menu = dentroDe(e, ".ytp-settings-menu.yl-corto");
   if (!menu || dentroDe(e, ".yl-ver-mas")) return;
   for (const el of [menu, ...menu.querySelectorAll(".yl-corto")]) el.classList.remove("yl-corto");
