@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.24
+// @version      1.5.25
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -43,6 +43,8 @@ const OPCIONES = [
   { grupo: "General", id: "posts-centrados", texto: "Publicaciones de los canales en el centro", en: "Channel posts in the center", activo: true },
   { grupo: "General", id: "comentarios-posts", texto: "Comentarios de las publicaciones en el centro", en: "Comments on channel posts in the center", activo: true },
   { grupo: "General", id: "arrastrar-imagenes", texto: "Pasar las imágenes de las publicaciones y las filas de vídeos arrastrando con el ratón", en: "Swipe through post images and rows of videos by dragging with the mouse", activo: true },
+  { grupo: "General", id: "pais-logo", texto: "Quitar las letras del país junto al logo", en: "Remove the country code next to the logo", activo: false },
+  { grupo: "General", id: "sin-ubicacion", texto: "Quitar «Ubicación» del menú de tu perfil y de estos ajustes", en: "Remove “Location” from your profile menu and from these settings", activo: false },
   { grupo: "General", id: "promos", texto: "Ocultar promociones, encuestas y Premium", en: "Hide promotions, surveys and Premium offers", activo: true },
   { grupo: "General", id: "anuncios", texto: "Ocultar anuncios en portada y búsquedas", en: "Hide ads on the home page and in search", activo: true },
   { grupo: "General", id: "cookies", texto: "Rechazar siempre las cookies, sin que salga el aviso", en: "Always reject cookies, without showing the notice", activo: true },
@@ -332,6 +334,11 @@ html[data-yl~="esqueletos"] .ytdGhostGridRendererTextShell { border-radius: 7px 
 html[data-yl~="esqueletos"] .ytGhostCommentsGhostInputUnderline { display: none !important; }
 
 /* ---------- General ---------- */
+/* Las letras del país (ES, RU...) a la derecha del logo */
+html[data-yl~="pais-logo"] ytd-masthead #country-code { display: none !important; }
+/* "Ubicación": la del menú del perfil y la del panel del script */
+html[data-yl~="sin-ubicacion"] :is(ytd-compact-link-renderer[data-yl-ubicacion], #yl-panel .yl-ubicacion) { display: none !important; }
+
 html[data-yl~="shorts-menu"] :is(
   ytd-guide-entry-renderer:has(a:is([title="Shorts"], [href^="/shorts"])),
   ytd-mini-guide-entry-renderer:has(a[href^="/shorts"])
@@ -4272,6 +4279,26 @@ function alNavegar() {
 /* ========== Panel de opciones ========== */
 
 /* ---------- Ubicación ---------- */
+// En el menú del perfil se reconoce por su icono, que solo lo lleva ella. El menú se crea
+// la primera vez que se abre: se vigila desde entonces.
+let menuPerfilVigilado = false;
+
+function marcarUbicacion() {
+  for (const fila of document.querySelectorAll("ytd-multi-page-menu-renderer ytd-compact-link-renderer")) {
+    const suya = real(fila);
+    const datos = suya.data || suya.polymerController?.data || suya.inst?.data;
+    fila.toggleAttribute("data-yl-ubicacion", datos?.icon?.iconType === "LANGUAGE");
+  }
+}
+
+function alAbrirMenuPerfil(e) {
+  if (menuPerfilVigilado || !dentroDe(e, "ytd-masthead #end")) return;
+  const menus = document.querySelector("ytd-popup-container");
+  if (!menus) return;
+  menuPerfilVigilado = true;
+  new MutationObserver(marcarUbicacion).observe(menus, { childList: true, subtree: true });
+}
+
 const PAISES = "AF AL DE AD AO AG SA DZ AR AM AW AU AT AZ BS BD BB BH BE BZ BJ BY BO BA BW BR BN BG BF BI BT CV KH CM CA QA TD CZ CL CN CY VA CO KM KP KR CI CR HR CU CW DK DM EC EG SV AE ER SK SI ES US EE ET PH FI FJ FR GA GM GE GH GI GD GR GL GP GU GT GF GN GQ GW GY HT HN HK HU IN ID IQ IR IE IS KY CK FO MV VI SB VG IL IT JM JP JO KZ KE KG KI KW LA LS LV LB LR LY LI LT LU MO MG MY MW ML MT MA MQ MU MR YT MX FM MD MC MN ME MZ MM NA NR NP NI NE NG NO NC NZ NL OM PK PS PA PG PY PE PF PL PT PR GB CF CG CD DO RE RW RO RU WS KN SM VC LC ST SN RS SC SL SG SX SY SO LK SZ ZA SD SS SE CH SR TH TW TZ TJ TL TG TO TT TN TR TM UA UG UY UZ VU VE VN YE DJ ZM ZW".split(" ");
 
 function ubicacionActual() {
@@ -4315,7 +4342,9 @@ function filaLista(texto, opciones, valor, alElegir) {
 
 function filaUbicacion() {
   const paises = PAISES.map((c) => [c, nombreEn(idiomaAjustes, "region", c)]).sort((a, b) => a[1].localeCompare(b[1], idiomaAjustes));
-  return filaLista("Ubicación de YouTube", [["", enPanel("Automática")], ...paises], ubicacionActual(), cambiarUbicacion);
+  const fila = filaLista("Ubicación de YouTube", [["", enPanel("Automática")], ...paises], ubicacionActual(), cambiarUbicacion);
+  fila.className = "yl-ubicacion";
+  return fila;
 }
 
 /* ---------- Idioma del panel ---------- */
@@ -4522,6 +4551,7 @@ escuchar(document, "dragstart", sinArrastrarEnlace);
 escuchar(document, "click auxclick", alPulsarFlecha);
 escuchar(document, "mousemove mouseover", circuloFlecha);
 escuchar(document, "click", alTocarMenu);
+escuchar(document, "click", alAbrirMenuPerfil);
 escuchar(document, "click", alElegirCalidad);
 escuchar(document, "click", alElegirSubs);
 escuchar(document, "click", alOrdenarComentarios);
