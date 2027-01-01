@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.26
+// @version      1.5.27
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -141,7 +141,7 @@ const INGLES = {
   "Abrir opciones": "Open settings", "Idioma": "Language", "Activar el script": "Enable the script", "Traduciendo...": "Translating...",
   "Subtítulos y audio en": "Subtitles and audio in", "Traducir comentarios y descripción al": "Translate comments and description into", "El de YouTube": "Same as YouTube",
   "No se ha podido traducir": "Could not translate",
-  "Idiomas y ubicación": "Languages and location", "Ubicación de YouTube": "YouTube location", "Automática": "Automatic",
+  "Idiomas y ubicación": "Languages and location", "Ubicación de YouTube": "YouTube location", "Automática": "Automatic", "Ninguno": "None", "Cataluña": "Catalonia",
   "Ya lo hace Improve YouTube": "Already done by Improve YouTube",
   "Copiar ajustes de Improve YouTube": "Copy Improve YouTube settings",
   "Copiado: ya puedes pegarlo": "Copied: you can paste it now", "Pulsa Ctrl+C para copiarlo": "Press Ctrl+C to copy it",
@@ -187,9 +187,33 @@ INGLES[TRADUCIR] = "Translate to " + nombreEn("en", "language", IDIOMA_COMENTARI
 let idiomaAjustes = GM_getValue("idiomaAjustes", "en");
 let traducidos = GM_getValue("textos", {});
 
+// Estas dos van escritas: sueltas, el traductor de Google las confunde ("nadie", "nada").
+const UBICACIONES_EN = Object.fromEntries(`
+af Geen|Katalonië; am ምንም|ካታሎኒያ; ar بدون|كتالونيا; as কোনো নহয়|কাটালোনিয়া; az Heç biri|Kataloniya
+be Няма|Каталонія; bg Няма|Каталония; bn কোনোটিই নয়|কাতালোনিয়া; bs Nijedna|Katalonija; ca Cap|Catalunya
+cs Žádná|Katalánsko; cy Dim|Catalwnia; da Ingen|Catalonien; de Keine|Katalonien; el Καμία|Καταλονία
+eo Neniu|Katalunio; et Puudub|Kataloonia; eu Bat ere ez|Katalunia; fa هیچ‌کدام|کاتالونیا; fi Ei mitään|Katalonia
+fil Wala|Catalonia; fr Aucun|Catalogne; ga Ceann ar bith|An Chatalóin; gl Ningunha|Cataluña; gu કોઈ નહીં|કેટાલોનિયા
+hi कोई नहीं|कैटलोनिया; hr Nijedna|Katalonija; ht Okenn|Katalòy; hu Nincs|Katalónia; hy Ոչ մեկը|Կատալոնիա
+id Tidak ada|Catalunya; is Ekkert|Katalónía; it Nessuna|Catalogna; iw ללא|קטלוניה; ja なし|カタルーニャ
+ka არცერთი|კატალონია; kk Жоқ|Каталония; km គ្មាន|កាតាឡូញ; kn ಯಾವುದೂ ಇಲ್ಲ|ಕ್ಯಾಟಲೋನಿಯಾ; ko 없음|카탈루냐
+ky Жок|Каталония; lo ບໍ່ມີ|ກາຕາລູນຍາ; lt Nėra|Katalonija; lv Nav|Katalonija; mk Нема|Каталонија
+ml ഒന്നുമില്ല|കാറ്റലോണിയ; mn Байхгүй|Каталони; mr काहीही नाही|कॅटलोनिया; ms Tiada|Catalonia; mt Xejn|Katalonja
+my မရှိ|ကက်တလိုးနီးယား; ne कुनै पनि होइन|क्याटालोनिया; nl Geen|Catalonië; no Ingen|Catalonia; or କିଛି ନାହିଁ|କାଟାଲୋନିଆ
+pa ਕੋਈ ਨਹੀਂ|ਕੈਟਾਲੋਨੀਆ; pl Brak|Katalonia; pt Nenhum|Catalunha; ro Niciuna|Catalonia; ru Нет|Каталония
+si කිසිවක් නැත|කැටලෝනියාව; sk Žiadna|Katalánsko; sl Brez|Katalonija; sq Asnjë|Katalonja; sr Ниједна|Каталонија
+sv Ingen|Katalonien; sw Hakuna|Katalonia; ta எதுவுமில்லை|கட்டலோனியா; te ఏదీ లేదు|కాటలోనియా; th ไม่มี|กาตาลุญญา
+tr Hiçbiri|Katalonya; uk Немає|Каталонія; ur کوئی نہیں|کاتالونیا; uz Hech qaysi|Kataloniya; vi Không có|Catalunya
+zh-Hans 无|加泰罗尼亚; zh-Hant 無|加泰隆尼亞; zu Lutho|i-Catalonia
+`.split(/[;\n]/).filter((x) => x.trim()).map((x) => {
+  const [, idioma, ninguna, cataluna] = x.trim().match(/^(\S+) (.+)\|(.+)$/);
+  return [idioma, { Ninguno: ninguna, "Cataluña": cataluna }];
+}));
+
 function enIdioma(texto, idioma) {
   const ingles = INGLES[texto];
   if (idioma === "es" || !ingles) return texto;
+  if (UBICACIONES_EN[idioma]?.[texto]) return UBICACIONES_EN[idioma][texto];
   return (idioma !== "en" && traducidos[idioma]?.[ingles]) || ingles;
 }
 
@@ -263,6 +287,7 @@ const TRAZOS = {
   vistas: "M6 4.5v15L19 12z",
   anotaciones: "M9.5 7H4v5.5h5.5zM9.5 12.5c0 2.5-1 4-3 4.5M20 7h-5.5v5.5H20zM20 12.5c0 2.5-1 4-3 4.5",
   menu: "M4 6h16M4 12h16M4 18h16",
+  puesto: "M4.5 12.5l5 5 10-11",
   lupa: "M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16M17 17l5 5",
   campana: "M12 3a6 6 0 0 0-6 6v4.5L4 17.5h16l-2-4V9a6 6 0 0 0-6-6M10 20.5h4",
   cerrar: "M5.5 5.5l13 13M18.5 5.5l-13 13",
@@ -335,6 +360,15 @@ html[data-yl~="esqueletos"] .ytGhostCommentsGhostInputUnderline { display: none 
 /* ---------- General ---------- */
 /* Las letras del país (ES, RU...) a la derecha del logo */
 html[data-yl~="pais-logo"] ytd-masthead #country-code { display: none !important; }
+html[data-yl-letras]:not([data-yl~="pais-logo"]) ytd-masthead #country-code { display: block !important; font-size: 0 !important; }
+html[data-yl-letras]:not([data-yl~="pais-logo"]) ytd-masthead #country-code::after { content: "CAT"; font-size: 1rem; }
+/* Lo que se añade a la lista de países de YouTube */
+.yl-pais { display: flex; align-items: center; box-sizing: border-box; width: 100%; height: 40px; padding: 0 36px 0 16px; border: 0; background: none; color: var(--yl-texto); font: 400 14px/20px Roboto, Arial, sans-serif; text-align: start; cursor: pointer; }
+.yl-pais:is(:hover, :focus-visible) { background: var(--yl-hover); }
+.yl-pais svg { flex: none; width: 24px; height: 24px; margin-inline-end: 16px; }
+.yl-pais:not([aria-checked="true"]) svg { visibility: hidden; }
+/* La marca de YouTube, mientras manda la del script */
+[data-yl-sin-marca] ytd-compact-link-renderer yt-icon { visibility: hidden; }
 
 html[data-yl~="shorts-menu"] :is(
   ytd-guide-entry-renderer:has(a:is([title="Shorts"], [href^="/shorts"])),
@@ -839,6 +873,7 @@ function activa(id) {
 function aplicar() {
   const ids = OPCIONES.filter((o) => activa(o.id)).map((o) => o.id);
   document.documentElement.setAttribute("data-yl", ids.join(" "));
+  document.documentElement.toggleAttribute("data-yl-letras", ajustes.encendida && GM_getValue("letrasLogo", "") === "CAT");
   alNavegar();
 }
 
@@ -4293,8 +4328,81 @@ function ubicacionDeGoogle() {
   guardarPref(pref);
 }
 
+// Además de los países de YouTube: que no salga ninguna letra junto al logo, o que ponga
+// CAT. Cambian solo las letras; la ubicación de YouTube sigue siendo la que era.
+const OTRAS_UBICACIONES = { "yl-none": "Ninguno", "yl-cat": "Cataluña" };
+
+function ubicacionElegida() {
+  if (ajustes["pais-logo"]) return "yl-none";
+  return GM_getValue("letrasLogo", "") ? "yl-cat" : ubicacionActual();
+}
+
+function elegirLetras(cual) {
+  GM_setValue("letrasLogo", cual === "yl-cat" ? "CAT" : "");
+  guardar({ "pais-logo": cual === "yl-none" });
+}
+
+const datosDeFila = (fila) => real(fila).data || real(fila).polymerController?.data || real(fila).inst?.data;
+const paisDeFila = (fila) => datosDeFila(fila)?.serviceEndpoint?.signalServiceEndpoint?.actions?.[0]?.selectCountryCommand?.gl;
+
+// El menú del perfil. La fila de la ubicación se reconoce por su icono y la lista de
+// países por lo que hace cada uno: así vale para cualquier idioma.
+function retocarMenuPerfil() {
+  const elegida = ubicacionElegida();
+  for (const fila of document.querySelectorAll("ytd-multi-page-menu-renderer ytd-compact-link-renderer")) {
+    const datos = fila.querySelector("#subtitle") && datosDeFila(fila);
+    if (datos?.icon?.iconType !== "LANGUAGE") continue;
+    const texto = OTRAS_UBICACIONES[elegida] ? enYouTube(OTRAS_UBICACIONES[elegida]) : datos.subtitle?.simpleText;
+    const sitio = fila.querySelector("#subtitle");
+    if (texto && sitio.textContent.trim() !== texto) sitio.textContent = texto;
+  }
+  const listas = new Set([...document.querySelectorAll("ytd-multi-page-menu-renderer ytd-compact-link-renderer")].map((x) => x.parentElement));
+  for (const lista of listas) {
+    const primera = lista.querySelector(":scope > ytd-compact-link-renderer");
+    const mias = [...lista.querySelectorAll(":scope > .yl-pais")];
+    if (!paisDeFila(primera)) {
+      mias.forEach((x) => x.remove());
+      lista.removeAttribute("data-yl-sin-marca");
+      continue;
+    }
+    if (!mias.length) {
+      for (const [codigo, nombre] of Object.entries(OTRAS_UBICACIONES)) {
+        const boton = crear("button", "yl-pais");
+        boton.type = "button";
+        boton.setAttribute("role", "menuitemradio");
+        boton.dataset.codigo = codigo;
+        boton.append(icono(TRAZOS.puesto), crear("span", "", enYouTube(nombre)));
+        boton.addEventListener("click", () => { elegirLetras(codigo); retocarMenuPerfil(); });
+        primera.before(boton);
+        mias.push(boton);
+      }
+    }
+    for (const x of mias) {
+      const puesto = String(x.dataset.codigo === elegida);
+      if (x.getAttribute("aria-checked") !== puesto) x.setAttribute("aria-checked", puesto);
+    }
+    lista.toggleAttribute("data-yl-sin-marca", elegida in OTRAS_UBICACIONES);
+  }
+}
+
+// El menú se crea la primera vez que se abre: se vigila desde entonces.
+let menuPerfilVigilado = false;
+
+function alAbrirMenuPerfil(e) {
+  if (!ajustes.encendida) return;
+  // Un país de los de YouTube manda sobre lo que hubiera puesto el script.
+  const fila = dentroDe(e, "ytd-multi-page-menu-renderer ytd-compact-link-renderer");
+  if (fila && paisDeFila(fila) && ubicacionElegida() in OTRAS_UBICACIONES) elegirLetras("");
+  const menus = document.querySelector("ytd-popup-container");
+  if (menuPerfilVigilado || !menus || !dentroDe(e, "ytd-masthead #end")) return;
+  menuPerfilVigilado = true;
+  new MutationObserver(retocarMenuPerfil).observe(menus, { childList: true, subtree: true });
+}
+
 // Es el mismo ajuste que "Ubicación" en el menú de la cuenta.
 function cambiarUbicacion(pais) {
+  elegirLetras(pais);
+  if (pais in OTRAS_UBICACIONES) return;
   const pref = leerPref();
   if (pais) pref.set("gl", pais);
   else pref.delete("gl");
@@ -4317,9 +4425,9 @@ function filaLista(texto, opciones, valor, alElegir) {
   return fila;
 }
 
-function filaUbicacion() {
+function filaUbicacion(alElegir) {
   const paises = PAISES.map((c) => [c, nombreEn(idiomaAjustes, "region", c)]).sort((a, b) => a[1].localeCompare(b[1], idiomaAjustes));
-  return filaLista("Ubicación de YouTube", [["", enPanel("Automática")], ...paises], ubicacionActual(), cambiarUbicacion);
+  return filaLista("Ubicación de YouTube", [["", enPanel("Automática")], ...Object.entries(OTRAS_UBICACIONES).map(([codigo, nombre]) => [codigo, enPanel(nombre)]), ...paises], ubicacionElegida(), (pais) => { cambiarUbicacion(pais); alElegir(); });
 }
 
 /* ---------- Idioma del panel ---------- */
@@ -4408,6 +4516,7 @@ function abrirPanel() {
 
   const pintar = () => {
     for (const id in casillas) casillas[id].checked = ajustes[id];
+    ubicacion.querySelector("select").value = ubicacionElegida();
     lista.classList.toggle("yl-apagada", !ajustes.encendida);
   };
 
@@ -4418,11 +4527,12 @@ function abrirPanel() {
     return seccion;
   };
 
+  const ubicacion = filaUbicacion(pintar);
   lista.append(filaIdioma(), fila("encendida", enPanel("Activar el script"), "yl-principal"));
   bloque("Idiomas y ubicación").append(
     filaOtroIdioma("Subtítulos y audio en", "idiomaVideo"),
     filaOtroIdioma("Traducir comentarios y descripción al", "idiomaComentarios"),
-    filaUbicacion()
+    ubicacion
   );
   const cedidas = OPCIONES.filter(loHaceImprove);
   const bloques = {};
@@ -4435,7 +4545,7 @@ function abrirPanel() {
 
   const pie = crear("section");
   const restaurar = crear("button", "", enPanel("Restaurar valores iniciales"));
-  restaurar.addEventListener("click", () => { guardar(VALORES_INICIALES); pintar(); });
+  restaurar.addEventListener("click", () => { GM_setValue("letrasLogo", ""); guardar(VALORES_INICIALES); pintar(); });
   pie.append(restaurar);
   if (ajustesDeImprove().length) {
     const copiar = crear("button", "yl-copiar", enPanel("Copiar ajustes de Improve YouTube"));
@@ -4526,6 +4636,7 @@ escuchar(document, "dragstart", sinArrastrarEnlace);
 escuchar(document, "click auxclick", alPulsarFlecha);
 escuchar(document, "mousemove mouseover", circuloFlecha);
 escuchar(document, "click", alTocarMenu);
+escuchar(document, "click", alAbrirMenuPerfil);
 escuchar(document, "click", alElegirCalidad);
 escuchar(document, "click", alElegirSubs);
 escuchar(document, "click", alOrdenarComentarios);
