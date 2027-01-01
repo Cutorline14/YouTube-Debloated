@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.28
+// @version      1.5.29
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -359,9 +359,9 @@ html[data-yl~="esqueletos"] .ytGhostCommentsGhostInputUnderline { display: none 
 
 /* ---------- General ---------- */
 /* Las letras del país (ES, RU...) a la derecha del logo */
-html[data-yl~="pais-logo"] ytd-masthead #country-code { display: none !important; }
-html[data-yl-letras]:not([data-yl~="pais-logo"]) ytd-masthead #country-code { display: block !important; font-size: 0 !important; }
-html[data-yl-letras]:not([data-yl~="pais-logo"]) ytd-masthead #country-code::after { content: "CAT"; font-size: 1rem; }
+html[data-yl~="pais-logo"] ytd-topbar-logo-renderer #country-code { display: none !important; }
+html[data-yl-letras]:not([data-yl~="pais-logo"]) ytd-topbar-logo-renderer #country-code { display: block !important; font-size: 0 !important; }
+html[data-yl-letras]:not([data-yl~="pais-logo"]) ytd-topbar-logo-renderer #country-code::after { content: "CAT"; font-size: 1rem; }
 /* Lo que se añade a la lista de países de YouTube */
 .yl-pais { display: flex; align-items: center; box-sizing: border-box; width: 100%; height: 40px; padding: 0 36px 0 16px; border: 0; background: none; color: var(--yl-texto); font: 400 14px/20px Roboto, Arial, sans-serif; text-align: start; cursor: pointer; }
 .yl-pais:is(:hover, :focus-visible) { background: var(--yl-hover); }
