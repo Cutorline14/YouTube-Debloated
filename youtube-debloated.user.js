@@ -152,7 +152,7 @@ const INGLES = {
   "Doblaje normal": "Normal dub", "Doblaje por IA": "AI dub",
   "Traducido automáticamente": "Auto-translated", "Traducidos automáticamente": "Auto-translated",
   "Reproducción automática": "Autoplay", "Subtítulos": "Subtitles", "Modo cine": "Theater mode", "Luz ambiental": "Ambient light",
-  "segundo": "second", "segundos": "seconds", "Ver original": "See original"
+  "segundo": "second", "segundos": "seconds", "Ver original (traducido por Google)": "See original (Translated by Google)"
 };
 for (const o of OPCIONES) INGLES[o.texto] = o.en;
 
@@ -1580,7 +1580,7 @@ function ponerBotonDescripcion() {
     });
     final.after(boton);
   }
-  const texto = enYouTube(traducida.texto ? "Ver original" : TRADUCIR);
+  const texto = enYouTube(traducida.texto ? "Ver original (traducido por Google)" : TRADUCIR);
   if (boton.textContent !== texto) boton.textContent = texto;
   const contenido = real(caja).text?.content;
   const buscable = activa("descripcion-traducir") && contenido && !traducida.texto && !document.documentElement.classList.contains("yl-descripcion-espera");
@@ -4218,7 +4218,7 @@ async function traducirComentario(boton, contenido) {
     const caja = crear("span", "yl-comentario", lineas.join("\n"));
     caja.dataset.ylDe = original;
     contenido.append(caja);
-    boton.textContent = enYouTube("Ver original");
+    boton.textContent = enYouTube("Ver original (traducido por Google)");
   } catch { /* sin conexión: se queda como estaba y se puede volver a pulsar */
   } finally {
     boton.disabled = false;
