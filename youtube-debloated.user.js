@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.27
+// @version      1.5.28
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -4373,11 +4373,20 @@ function retocarMenuPerfil() {
         boton.dataset.codigo = codigo;
         boton.append(icono(TRAZOS.puesto), crear("span", "", enYouTube(nombre)));
         boton.addEventListener("click", () => { elegirLetras(codigo); retocarMenuPerfil(); });
-        primera.before(boton);
+        lista.append(boton);
         mias.push(boton);
       }
     }
+    // "Ninguno", el primero; Cataluña, en orden alfabético con los demás. Se mira cada vez
+    // porque YouTube va poniendo los países por tandas.
+    const paises = [...lista.querySelectorAll(":scope > ytd-compact-link-renderer")];
     for (const x of mias) {
+      if (x.dataset.codigo === "yl-none") {
+        if (lista.firstElementChild !== x) lista.prepend(x);
+      } else {
+        const despues = paises.find((y) => (datosDeFila(y)?.title?.simpleText || "").localeCompare(x.textContent, TU_IDIOMA) > 0) || null;
+        if (x.nextElementSibling !== despues) lista.insertBefore(x, despues);
+      }
       const puesto = String(x.dataset.codigo === elegida);
       if (x.getAttribute("aria-checked") !== puesto) x.setAttribute("aria-checked", puesto);
     }
@@ -4426,8 +4435,8 @@ function filaLista(texto, opciones, valor, alElegir) {
 }
 
 function filaUbicacion(alElegir) {
-  const paises = PAISES.map((c) => [c, nombreEn(idiomaAjustes, "region", c)]).sort((a, b) => a[1].localeCompare(b[1], idiomaAjustes));
-  return filaLista("Ubicación de YouTube", [["", enPanel("Automática")], ...Object.entries(OTRAS_UBICACIONES).map(([codigo, nombre]) => [codigo, enPanel(nombre)]), ...paises], ubicacionElegida(), (pais) => { cambiarUbicacion(pais); alElegir(); });
+  const paises = [...PAISES.map((c) => [c, nombreEn(idiomaAjustes, "region", c)]), ["yl-cat", enPanel("Cataluña")]].sort((a, b) => a[1].localeCompare(b[1], idiomaAjustes));
+  return filaLista("Ubicación de YouTube", [["", enPanel("Automática")], ["yl-none", enPanel("Ninguno")], ...paises], ubicacionElegida(), (pais) => { cambiarUbicacion(pais); alElegir(); });
 }
 
 /* ---------- Idioma del panel ---------- */
