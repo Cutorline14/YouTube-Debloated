@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Debloated
 // @namespace    youtube-limpio
-// @version      1.5.29
+// @version      1.5.30
 // @description  A cleaner YouTube: hides Shorts, promos, cards, extra buttons and more.
 // @description:es  Oculta lo que sobra en YouTube: Shorts, promociones, tarjetas, botones y más.
 // @author       Cutor
@@ -152,7 +152,7 @@ const INGLES = {
   "Doblaje normal": "Normal dub", "Doblaje por IA": "AI dub",
   "Traducido automáticamente": "Auto-translated", "Traducidos automáticamente": "Auto-translated",
   "Reproducción automática": "Autoplay", "Subtítulos": "Subtitles", "Modo cine": "Theater mode", "Luz ambiental": "Ambient light",
-  "segundo": "second", "segundos": "seconds", "Ver original": "See original"
+  "segundo": "second", "segundos": "seconds", "Ver original (traducido por Google)": "See original (Translated by Google)"
 };
 for (const o of OPCIONES) INGLES[o.texto] = o.en;
 
@@ -697,7 +697,7 @@ html[data-yl~="comentarios-idioma"] .translate-button.yl-otro-idioma,
 html:not([data-yl~="comentarios-idioma"]) :is(.yl-traducir, .yl-comentario),
 html[data-yl~="comentarios-idioma"] #content-text:has(> .yl-comentario) > :not(.yl-comentario) { display: none !important; }
 .yl-traducir { display: block; width: fit-content; margin: 4px 0 0; text-align: start; align-self: flex-start; padding: 0; border: 0; background: none; color: var(--yl-gris); font: 500 14px/20px Roboto, Arial, sans-serif; cursor: pointer; }
-.yl-traducir:hover { color: var(--yl-texto); }
+.yl-traducir:hover { text-decoration: underline; } /* sin cambiar de color, como el de YouTube */
 .yl-comentario { white-space: pre-wrap; }
 ytd-text-inline-expander:not([is-expanded]) > .yl-traducir-descripcion, .yl-traducir[hidden] { display: none; }
 .yl-traducir-descripcion { position: relative; z-index: 1; margin: 12px 0 4px; }
@@ -1580,7 +1580,7 @@ function ponerBotonDescripcion() {
     });
     final.after(boton);
   }
-  const texto = enYouTube(traducida.texto ? "Ver original" : TRADUCIR);
+  const texto = enYouTube(traducida.texto ? "Ver original (traducido por Google)" : TRADUCIR);
   if (boton.textContent !== texto) boton.textContent = texto;
   const contenido = real(caja).text?.content;
   const buscable = activa("descripcion-traducir") && contenido && !traducida.texto && !document.documentElement.classList.contains("yl-descripcion-espera");
@@ -4218,7 +4218,7 @@ async function traducirComentario(boton, contenido) {
     const caja = crear("span", "yl-comentario", lineas.join("\n"));
     caja.dataset.ylDe = original;
     contenido.append(caja);
-    boton.textContent = enYouTube("Ver original");
+    boton.textContent = enYouTube("Ver original (traducido por Google)");
   } catch { /* sin conexión: se queda como estaba y se puede volver a pulsar */
   } finally {
     boton.disabled = false;
